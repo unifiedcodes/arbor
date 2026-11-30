@@ -147,7 +147,6 @@ class DatabaseResolver
      */
     public function get(?string $name = null): Database
     {
-
         $name = $name ?? $this->getDefault();
 
         if ($name === null) {

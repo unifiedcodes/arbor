@@ -226,6 +226,10 @@ class QueryBuilder extends Builder
      */
     public function fetchAll()
     {
+        if ($this->type !== 'select') {
+            $this->select();
+        }
+
         return $this->execute()->fetchAll();
     }
 
@@ -242,6 +246,10 @@ class QueryBuilder extends Builder
      */
     public function fetch()
     {
+        if ($this->type !== 'select') {
+            $this->select();
+        }
+
         return $this->execute()->fetch();
     }
 
@@ -259,6 +267,10 @@ class QueryBuilder extends Builder
      */
     public function fetchColumn(int $colIndex = 0)
     {
+        if ($this->type !== 'select') {
+            $this->select();
+        }
+
         return $this->execute()->fetchColumn($colIndex);
     }
 
@@ -298,7 +310,11 @@ class QueryBuilder extends Builder
         return $this->execute()->getInsertId();
     }
 
-
+    /**
+     * Insert multiple rows.
+     *
+     * @return int Number of affected rows.
+     */
     public function insertMany(array $rows)
     {
         if (!array_is_list($rows)) {
@@ -306,6 +322,7 @@ class QueryBuilder extends Builder
         }
 
         parent::insert($rows); // Delegate to Builder
+        return $this->execute()->rowCount();
     }
 
     /**
@@ -322,7 +339,7 @@ class QueryBuilder extends Builder
     public function update(array $values): int
     {
         if (empty($this->wheres)) {
-            throw new \Exception("Update without WHERE is forbidden for safety.");
+            throw new \Exception("Update without WHERE is forbidden.");
         }
 
         parent::update($values);
@@ -343,7 +360,7 @@ class QueryBuilder extends Builder
     public function delete(?string $alias = null): int
     {
         if (empty($this->wheres)) {
-            throw new \Exception("Delete without WHERE is forbidden for safety.");
+            throw new \Exception("Delete without WHERE is forbidden.");
         }
 
         parent::delete($alias);
@@ -396,6 +413,10 @@ class QueryBuilder extends Builder
      */
     public function first()
     {
+        if ($this->type !== 'select') {
+            $this->select();
+        }
+
         // If no limit already, force LIMIT 1
         if (!$this->hasLimit()) {
             $this->limit(1);
@@ -458,6 +479,10 @@ class QueryBuilder extends Builder
      */
     public function value(string $column)
     {
+        if ($this->type !== 'select') {
+            $this->select([$column]);
+        }
+
         $row = $this->first();
 
         if (!is_array($row)) {

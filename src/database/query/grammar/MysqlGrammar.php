@@ -32,4 +32,24 @@ class MysqlGrammar extends Grammar
     {
         return '?';
     }
+
+
+    // MySQL/MariaDB-compatible workaround for offset without an explicit limit
+
+    protected function limit(): string
+    {
+        $sql = [];
+
+        if (isset($this->properties['limit'])) {
+            $sql[] = 'LIMIT ' . (int) $this->properties['limit'];
+        } elseif (isset($this->properties['offset'])) {
+            $sql[] = 'LIMIT 18446744073709551615';
+        }
+
+        if (isset($this->properties['offset'])) {
+            $sql[] = 'OFFSET ' . (int) $this->properties['offset'];
+        }
+
+        return implode(' ', $sql);
+    }
 }

@@ -37,7 +37,14 @@ trait JoinTrait
         // If the join already has conditions, append to them
         $key = array_key_last($this->joins);
 
-        $this->joins[$key]['on'][] = $condition;
+        if (array_is_list($condition)) {
+            $this->joins[$key]['on'] = array_merge(
+                $this->joins[$key]['on'],
+                $condition
+            );
+        } else {
+            $this->joins[$key]['on'][] = $condition;
+        }
 
         return $this;
     }

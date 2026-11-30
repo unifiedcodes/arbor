@@ -49,8 +49,14 @@ trait HelpersTrait
 
 
     // helper insert method when using subqueries : rare usage
-    public function insertUsing(array $columns, Builder|Expression $subQuery): static
-    {
+    public function insertUsing(
+        array $columns,
+        Closure|Builder|Expression $subQuery
+    ): static {
+        if ($subQuery instanceof Closure) {
+            $subQuery = $this->fragment($subQuery);
+        }
+
         return $this->addInsert(
             array_fill_keys($columns, null),
             $subQuery
@@ -58,9 +64,15 @@ trait HelpersTrait
     }
 
     // fancy helper delete wrapper, to make delete on multiple table more verbose.
-    public function deleteMultiple(array $tableAliases): static
+    public function deleteMultiple(array $tableAliases): mixed
     {
         return $this->delete(implode(',', $tableAliases));
     }
 
+
+    // Helper method for UNION ALL
+    public function unionAll(Closure|Builder $query): static
+    {
+        return $this->union($query, true);
+    }
 }

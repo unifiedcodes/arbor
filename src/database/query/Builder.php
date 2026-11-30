@@ -201,8 +201,14 @@ class Builder
 
         // Nested groups via Closure
         if ($left instanceof Closure) {
-            $type = 'nested';
             $left = $this->fragment($left);
+
+            if ($type === 'exists') {
+                return compact('type', 'left', 'boolean', 'negate');
+            }
+
+            $type = 'nested';
+
             return compact('type', 'left', 'boolean', 'negate');
         }
 
@@ -259,8 +265,15 @@ class Builder
         $normalized = [];
 
         if (!array_is_list($conditions)) {
-            // Case: ['col' => 'val']
-            $normalized = [$key, $val, '='];
+            foreach ($conditions as $column => $value) {
+                $normalized[] = $this->buildCondition(
+                    $section,
+                    $column,
+                    $value
+                );
+            }
+
+            return $normalized;
         } else {
             // Case: list array
             $count = count($conditions);
@@ -297,8 +310,8 @@ class Builder
         if (is_array($table)) {
             // ['users', 'u']
             if (array_is_list($table)) {
-                $table = $table[0];
                 $alias = $table[1] ?? '';
+                $table = $table[0];
             }
             // ['users' => 'u']
             else {
@@ -389,7 +402,7 @@ class Builder
      */
     protected function fragment(Closure $callback): Builder
     {
-        $qb = new static($this->grammar);
+        $qb = new Builder($this->grammar);
 
         $callback($qb);
 
@@ -445,7 +458,6 @@ class Builder
 
             // pair of name and alias ['col1'=>'c1']
             // list of names ['col1','col2']
-            // list of pairs [['col1'=>'c1'], ['col2'=>'c2']]
             foreach ($columns as $key => $value) {
 
                 [$column, $alias] = is_int($key)
@@ -510,7 +522,11 @@ class Builder
             type: $type
         );
 
-        $this->wheres[] = $condition;
+        if (array_is_list($condition)) {
+            $this->wheres = array_merge($this->wheres, $condition);
+        } else {
+            $this->wheres[] = $condition;
+        }
 
         return $this;
     }
@@ -582,7 +598,12 @@ class Builder
             type: 'basic'
         );
 
-        $this->havings = array_merge($this->havings, $condition);
+        if (array_is_list($condition)) {
+            $this->havings = array_merge($this->havings, $condition);
+        } else {
+            $this->havings[] = $condition;
+        }
+
         return $this;
     }
 
@@ -668,6 +689,10 @@ class Builder
      */
     public function limit(int $value): static
     {
+        if ($value < 0) {
+            throw new InvalidArgumentException('Limit cannot be negative.');
+        }
+
         $this->limit = $value;
         return $this;
     }
@@ -681,6 +706,10 @@ class Builder
      */
     public function offset(int $value): static
     {
+        if ($value < 0) {
+            throw new InvalidArgumentException('Offset cannot be negative.');
+        }
+
         $this->offset = $value;
         return $this;
     }
@@ -802,8 +831,14 @@ class Builder
      */
     public function upsert(array $values, array $updateColumns): static
     {
-        $this->type = 'upsert';
+        if (empty($updateColumns)) {
+            throw new InvalidArgumentException(
+                'Upsert requires at least one column to update.'
+            );
+        }
+
         $this->addInsert($values);
+        $this->type = 'upsert';
         $this->upsertUpdates = $updateColumns; // columns to update on duplicate
         return $this;
     }

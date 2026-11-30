@@ -414,7 +414,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression($sql),
             null,
-            null,
+            '=',
             'AND',
             false,
             'raw'
@@ -438,7 +438,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression($sql),
             null,
-            null,
+            '=',
             'OR',
             false,
             'raw'
@@ -547,7 +547,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression("JSON_CONTAINS($column, ?)"),
             $value,
-            null,
+            '=',
             'AND',
             false,
             'raw'
@@ -565,7 +565,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression("NOT JSON_CONTAINS($column, ?)"),
             $value,
-            null,
+            '=',
             'AND',
             false,
             'raw'
@@ -584,7 +584,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression("JSON_CONTAINS($column, ?)"),
             $value,
-            null,
+            '=',
             'OR',
             false,
             'raw'
@@ -603,7 +603,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression("NOT JSON_CONTAINS($column, ?)"),
             $value,
-            null,
+            '=',
             'OR',
             false,
             'raw'
@@ -669,8 +669,14 @@ trait WhereTrait
         $this->bindings['where'][] = $path;
         $this->bindings['where'][] = $value;
 
+        $left = new Expression(
+            is_int($value) || is_float($value)
+                ? "CAST(JSON_UNQUOTE(JSON_EXTRACT($column, ?)) AS DECIMAL(65, 30))"
+                : "JSON_UNQUOTE(JSON_EXTRACT($column, ?))"
+        );
+
         return $this->addWhere(
-            new Expression("JSON_EXTRACT($column, ?)"),
+            $left,
             new Expression('?'),
             $operator,
             $boolean,
@@ -737,7 +743,7 @@ trait WhereTrait
         return $this->addWhere(
             new Expression("MATCH ($columnsList) AGAINST (? $mode)"),
             null,
-            null,
+            '=',
             $boolean,
             false,
             'match_against'
@@ -758,7 +764,14 @@ trait WhereTrait
         bool $inNaturalLanguageMode = false,
         bool $withQueryExpansion = false
     ): static {
-        return $this->whereMatchAgainst($columns, $value, $inBooleanMode, $inNaturalLanguageMode, $withQueryExpansion);
+        return $this->whereMatchAgainst(
+            $columns,
+            $value,
+            $inBooleanMode,
+            $inNaturalLanguageMode,
+            $withQueryExpansion,
+            'OR'
+        );
     }
 
     /**

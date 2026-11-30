@@ -13,13 +13,6 @@ use Exception;
  * Provides a static interface to the underlying
  * Arbor\database\Database service instance.
  *
- * Example usage:
- * 
- * DB::select('users')->where('id', 1)->get();
- *
- * @method static \Arbor\database\QueryBuilder table(string $table)
- * @method static mixed query(string $sql, array $params = [])
- * @method static \PDO getPdo()
  * 
  */
 class DB extends Facade
@@ -77,12 +70,6 @@ class DB extends Facade
      * @param string $method The name of the method being called
      * @param array $args The arguments passed to the method
      * @return mixed The result of the method call on the database instance
-     * 
-     * @example
-     * // These calls are forwarded to the default database instance:
-     * DB::table('users')->where('active', 1)->get();
-     * DB::query('SELECT * FROM users WHERE id = ?', [1]);
-     * DB::beginTransaction();
      */
     public static function __callStatic($method, $args)
     {

@@ -81,7 +81,12 @@ abstract class Grammar
      */
     protected function compileSelect(): string
     {
-        $sql = ['SELECT'];
+        $sql = [];
+
+        // WITH / CTE
+        $sql[] = $this->compileWith();
+
+        $sql[] = 'SELECT';
 
         // DISTINCT modifier
         $sql[] = !empty($this->properties['distinct']) ? 'DISTINCT' : null;
@@ -89,11 +94,9 @@ abstract class Grammar
         // Columns
         $sql[] = $this->columnList($this->properties['select']);
 
-        $sql[] = 'FROM';
-
+        // FROM
         $table = $this->properties['table'];
-
-        // TABLE identifier
+        $sql[] = 'FROM';
         $sql[] = $this->table($table['table'], $table['alias']);
 
         // JOIN
@@ -108,14 +111,15 @@ abstract class Grammar
         // HAVING
         $sql[] = $this->having();
 
-        // ORDER BY
+        // UNION / UNION ALL
+        $sql[] = $this->union();
+
+        // ORDER BY applies to the combined result
         $sql[] = $this->order();
 
-        // LIMIT & OFFSET
+        // LIMIT & OFFSET apply to the combined result
         $sql[] = $this->limit();
 
-
-        // adding into one line and returning.
         return implode(' ', array_filter($sql));
     }
 
@@ -131,24 +135,50 @@ abstract class Grammar
 
         $sql = 'INSERT INTO ' . $this->table($table['table']);
 
+        // Columns
         $columns = array_map([$this, 'wrap'], $insert['columns']);
         $sql .= ' (' . implode(', ', $columns) . ')';
 
-        $sql .= ' VALUES ';
+        $values = $insert['values'];
 
-        $valueGroups = [];
+        // INSERT ... SELECT (insertUsing)
+        if (
+            count($values) === 1 &&
+            $this->isFragment($values[0])
+        ) {
+            $subQuery = $values[0];
 
-        foreach ($insert['values'] as $valueRow) {
-            // If the value is a subquery or expression
-            if ($this->isFragment($valueRow)) {
-                $valueGroups[] = $this->fragment($valueRow);
+            if ($subQuery instanceof Builder) {
+                $subGrammar = new static();
+                $subSql = $subGrammar->compile($subQuery);
+
+                $this->mergedBindings = array_merge(
+                    $this->mergedBindings,
+                    $subGrammar->getMergedBindings()
+                );
+
+                $sql .= ' ' . trim($subSql);
             } else {
-                // Regular value list
-                $valueGroups[] = '(' . implode(', ', array_map([$this, 'value'], $valueRow)) . ')';
+                $sql .= ' ' . (string) $subQuery;
             }
-        }
+        } else {
+            // Regular INSERT / multi-row INSERT
+            $sql .= ' VALUES ';
 
-        $sql .= implode(', ', $valueGroups);
+            $valueGroups = [];
+
+            foreach ($values as $valueRow) {
+                if ($this->isFragment($valueRow)) {
+                    $valueGroups[] = $this->fragment($valueRow);
+                } else {
+                    $valueGroups[] = '(' .
+                        implode(', ', array_map([$this, 'value'], $valueRow)) .
+                        ')';
+                }
+            }
+
+            $sql .= implode(', ', $valueGroups);
+        }
 
         $this->mergeBindings('insert');
 
@@ -435,6 +465,10 @@ abstract class Grammar
                 $sql = "$left $operator $right";
                 break;
 
+            case 'column':
+                $sql = "$left $operator $right";
+                break;
+
             case 'between':
                 $sql  = "$left BETWEEN $from AND $to";
                 break;
@@ -448,6 +482,14 @@ abstract class Grammar
                 break;
 
             case 'raw':
+                $sql = (string) $left;
+                break;
+
+            case 'json_extract':
+                $sql = "$left $operator $right";
+                break;
+
+            case 'match_against':
                 $sql = (string) $left;
                 break;
 
@@ -734,5 +776,47 @@ abstract class Grammar
     public function getMergedBindings(): array
     {
         return $this->mergedBindings;
+    }
+
+
+    protected function union(): string
+    {
+        if (empty($this->properties['unions'])) {
+            return '';
+        }
+
+        $sql = [];
+
+        foreach ($this->properties['unions'] as $union) {
+            $sql[] = strtoupper($union['type']);
+            $sql[] = $this->fragment($union['query']);
+        }
+
+        return implode(' ', $sql);
+    }
+
+    protected function compileWith(): string
+    {
+        if (empty($this->properties['ctes'])) {
+            return '';
+        }
+
+        $recursive = false;
+        $ctes = [];
+
+        foreach ($this->properties['ctes'] as $cte) {
+            if ($cte['recursive']) {
+                $recursive = true;
+            }
+
+            $alias = $this->wrap($cte['alias']);
+            $query = $this->fragment($cte['query']);
+
+            $ctes[] = "$alias AS $query";
+        }
+
+        return 'WITH'
+            . ($recursive ? ' RECURSIVE' : '')
+            . ' ' . implode(', ', $ctes);
     }
 }

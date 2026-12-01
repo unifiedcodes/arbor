@@ -22,7 +22,7 @@ use Arbor\database\query\helpers\HelpersTrait;
  * @package Arbor\database\query
  * 
  */
-class Builder
+class Query
 {
     use WhereTrait, JoinTrait, HelpersTrait;
 

@@ -5,7 +5,7 @@ namespace Arbor\database;
 
 use Closure;
 use Arbor\database\pdo\PdoDb;
-use Arbor\database\query\Builder;
+use Arbor\database\query\Query;
 use Arbor\database\QueryBuilder;
 use Arbor\database\connection\Connection;
 use Arbor\database\query\grammar\QueryGrammar;
@@ -36,16 +36,16 @@ class Database
     }
 
     public function builder(
-        string|Closure|Builder|array $table,
+        string|Closure|Query|array $table,
         ?string $alias = null
-    ): Builder {
+    ): Query {
 
-        return (new Builder($this->queryGrammar))
+        return (new Query($this->queryGrammar))
             ->table($table, $alias);
     }
 
     public function table(
-        string|Closure|Builder|array $table,
+        string|Closure|Query|array $table,
         ?string $alias = null
     ): QueryBuilder {
 

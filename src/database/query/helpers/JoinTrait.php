@@ -2,7 +2,7 @@
 
 namespace Arbor\database\query\helpers;
 
-use Arbor\database\query\Builder;
+use Arbor\database\query\Query;
 use Arbor\database\query\Expression;
 use Closure;
 
@@ -15,7 +15,7 @@ trait JoinTrait
      * Add a ON clause to the most recent join.
      */
     public function on(
-        Expression|Closure|Builder|string|array $left,
+        Expression|Closure|Query|string|array $left,
         mixed $right = null,
         string $operator = '=',
         string $boolean = 'AND'
@@ -53,7 +53,7 @@ trait JoinTrait
      * Add an OR condition to the most recent join's ON clause.
      */
     public function orOn(
-        Expression|Closure|Builder|string|array $left,
+        Expression|Closure|Query|string|array $left,
         mixed $right = null,
         string $operator = '='
     ): static {
@@ -64,8 +64,8 @@ trait JoinTrait
      * Add an INNER JOIN clause.
      */
     public function join(
-        string|Closure|Builder|array $table,
-        Expression|Closure|Builder|string|array $left,
+        string|Closure|Query|array $table,
+        Expression|Closure|Query|string|array $left,
         mixed $right = null,
         string $operator = '=',
         ?string $alias = null
@@ -77,8 +77,8 @@ trait JoinTrait
      * Add a LEFT JOIN clause.
      */
     public function leftJoin(
-        string|Closure|Builder|array $table,
-        Expression|Closure|Builder|string|array $left,
+        string|Closure|Query|array $table,
+        Expression|Closure|Query|string|array $left,
         mixed $right = null,
         string $operator = '=',
         ?string $alias = null
@@ -90,8 +90,8 @@ trait JoinTrait
      * Add a RIGHT JOIN clause.
      */
     public function rightJoin(
-        string|Closure|Builder|array $table,
-        Expression|Closure|Builder|string|array $left,
+        string|Closure|Query|array $table,
+        Expression|Closure|Query|string|array $left,
         mixed $right = null,
         string $operator = '=',
         ?string $alias = null
@@ -103,7 +103,7 @@ trait JoinTrait
      * Add a CROSS JOIN clause.
      */
     public function crossJoin(
-        string|Closure|Builder|array $table,
+        string|Closure|Query|array $table,
         ?string $alias = null
     ): static {
         ['table' => $table, 'alias' => $alias] = $this->parseTable($table, $alias);
@@ -122,8 +122,8 @@ trait JoinTrait
      * Add a FULL OUTER JOIN clause.
      */
     public function fullJoin(
-        string|Closure|Builder|array $table,
-        Expression|Closure|Builder|string|array $left,
+        string|Closure|Query|array $table,
+        Expression|Closure|Query|string|array $left,
         mixed $right = null,
         string $operator = '=',
         ?string $alias = null

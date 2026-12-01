@@ -4,7 +4,7 @@ namespace Arbor\database;
 
 
 use Arbor\database\Database;
-use Arbor\database\query\Builder;
+use Arbor\database\query\Query;
 use Arbor\database\pdo\PdoDb;
 use Arbor\database\query\grammar\QueryGrammar;
 use InvalidArgumentException;
@@ -12,14 +12,14 @@ use InvalidArgumentException;
 /**
  * Query
  * 
- * A chainable Builder and Query as proxy class.
- * This class extends the Builder functionality by adding execution capabilities and 
+ * A chainable Query and Query as proxy class.
+ * This class extends the Query functionality by adding execution capabilities and 
  * database interaction methods. It acts as a bridge between the query building process
  * and the actual database execution.
  * 
  * @package Arbor\database
  */
-class QueryBuilder extends Builder
+class QueryBuilder extends Query
 {
     /**
      * The prepared statement object, cached after first execution
@@ -312,7 +312,7 @@ class QueryBuilder extends Builder
             throw new InvalidArgumentException("Insert can only accept associative array of column=>value pair");
         }
 
-        parent::insert($values); // Delegate to Builder
+        parent::insert($values); // Delegate to Query
         return $this->execute()->getInsertId();
     }
 
@@ -327,7 +327,7 @@ class QueryBuilder extends Builder
             throw new InvalidArgumentException("InsertMany can only accept list of rows of column=>value pair");
         }
 
-        parent::insert($rows); // Delegate to Builder
+        parent::insert($rows); // Delegate to Query
         return $this->execute()->rowCount();
     }
 

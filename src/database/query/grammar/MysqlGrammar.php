@@ -18,9 +18,15 @@ class MysqlGrammar extends QueryGrammar
      * @param string $input The identifier to wrap
      * @return string The wrapped identifier
      */
-    protected static function wrap(string $input): string
+    protected static function wrap(string $identifier): string
     {
-        return '`' . $input . '`';
+        if ($identifier === '') {
+            throw new InvalidArgumentException(
+                'Identifier cannot be empty.'
+            );
+        }
+
+        return '`' . str_replace('`', '``', $identifier) . '`';
     }
 
     /**

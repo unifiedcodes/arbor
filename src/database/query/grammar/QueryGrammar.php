@@ -3,7 +3,7 @@
 namespace Arbor\database\query\grammar;
 
 
-use Arbor\database\query\Builder;
+use Arbor\database\query\Query;
 use Arbor\database\query\Expression;
 use Arbor\database\query\Placeholder;
 use InvalidArgumentException;
@@ -19,6 +19,21 @@ use Exception;
 abstract class QueryGrammar
 {
     /**
+     * Wrap an identifier in database-specific quotes
+     * 
+     * @param string $input The identifier to wrap
+     * @return string The wrapped identifier
+     */
+    abstract protected static function wrap(string $input): string;
+
+    /**
+     * Get a database-specific placeholder for prepared statements
+     * 
+     * @return string The placeholder string
+     */
+    abstract protected static function placeholder(): string;
+
+    /**
      * Query builder properties storage
      * 
      * @var array
@@ -26,17 +41,17 @@ abstract class QueryGrammar
     protected array $properties;
     protected array $bindings;
 
-    protected Builder $builder;
+    protected Query $builder;
 
     protected array $mergedBindings = [];
 
     /**
      * Compile a query builder into an SQL string
      * 
-     * @param Builder $builder The query builder instance to compile
+     * @param Query $builder The query builder instance to compile
      * @return string The compiled SQL query string
      */
-    public function compile(Builder $builder): string
+    public function compile(Query $builder): string
     {
         $this->builder = $builder;
         $this->properties = $builder->getProperties();
@@ -610,22 +625,6 @@ abstract class QueryGrammar
         // Single identifier
         return static::wrap($identifier);
     }
-
-
-    /**
-     * Wrap an identifier in database-specific quotes
-     * 
-     * @param string $input The identifier to wrap
-     * @return string The wrapped identifier
-     */
-    abstract protected static function wrap(string $input): string;
-
-    /**
-     * Get a database-specific placeholder for prepared statements
-     * 
-     * @return string The placeholder string
-     */
-    abstract protected static function placeholder(): string;
 
 
     /**

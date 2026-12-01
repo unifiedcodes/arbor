@@ -2,7 +2,7 @@
 
 namespace Arbor\database\query\helpers;
 
-use Arbor\database\query\Builder;
+use Arbor\database\query\Query;
 use Arbor\database\query\Expression;
 use Closure;
 use InvalidArgumentException;
@@ -51,7 +51,7 @@ trait WhereTrait
      * 
      */
     public function where(
-        Expression|Closure|Builder|string|array $left,
+        Expression|Closure|Query|string|array $left,
         mixed $operator = null,
         mixed $right = null
     ): static {
@@ -74,7 +74,7 @@ trait WhereTrait
      * $query->whereNot('role', 'guest');              // WHERE NOT (role = 'guest')
      */
     public function whereNot(
-        Expression|Closure|Builder|string|array $left,
+        Expression|Closure|Query|string|array $left,
         mixed $operator = null,
         mixed $right = null
     ): static {
@@ -99,7 +99,7 @@ trait WhereTrait
      *       ->orWhere('parental_consent', true);
      */
     public function orWhere(
-        Expression|Closure|Builder|string|array $left,
+        Expression|Closure|Query|string|array $left,
         mixed $operator = null,
         mixed $right = null
     ): static {
@@ -124,7 +124,7 @@ trait WhereTrait
      *       ->orWhereNot('blocked', true);
      */
     public function orWhereNot(
-        Expression|Closure|Builder|string|array $left,
+        Expression|Closure|Query|string|array $left,
         mixed $operator = null,
         mixed $right = null
     ): static {
@@ -153,7 +153,7 @@ trait WhereTrait
      */
     public function whereIn(
         string $column,
-        array|Closure|Builder $values
+        array|Closure|Query $values
     ): static {
         return $this->addWhere($column, $values, 'IN', 'AND', false, 'in');
     }
@@ -172,7 +172,7 @@ trait WhereTrait
      */
     public function whereNotIn(
         string $column,
-        array|Closure|Builder $values
+        array|Closure|Query $values
     ): static {
         return $this->addWhere($column, $values, 'IN', 'AND', true, 'in');
     }
@@ -184,7 +184,7 @@ trait WhereTrait
      * $query->where('role', 'admin')                  // WHERE role = 'admin' OR department IN ('sales', 'marketing')
      *       ->orWhereIn('department', ['sales', 'marketing']);
      */
-    public function orWhereIn(string $column, array|Closure|Builder $values): static
+    public function orWhereIn(string $column, array|Closure|Query $values): static
     {
         return $this->addWhere($column, $values, 'IN', 'OR', false, 'in');
     }
@@ -196,7 +196,7 @@ trait WhereTrait
      * $query->where('status', 'active')               // WHERE status = 'active' OR category NOT IN ('archived', 'deleted')
      *       ->orWhereNotIn('category', ['archived', 'deleted']);
      */
-    public function orWhereNotIn(string $column, array|Closure|Builder $values): static
+    public function orWhereNotIn(string $column, array|Closure|Query $values): static
     {
         return $this->addWhere($column, $values, 'IN', 'OR', true, 'in');
     }
@@ -455,7 +455,7 @@ trait WhereTrait
      *       ->whereColumn('orders.user_id', '=', 'users.id');
      * });
      */
-    public function whereExists(Closure|Builder $callback): static
+    public function whereExists(Closure|Query $callback): static
     {
         return $this->addWhere(
             $callback,
@@ -477,7 +477,7 @@ trait WhereTrait
      *       ->whereColumn('bans.user_id', '=', 'users.id');
      * });
      */
-    public function whereNotExists(Closure|Builder $callback): static
+    public function whereNotExists(Closure|Query $callback): static
     {
         return $this->addWhere(
             $callback,
@@ -500,7 +500,7 @@ trait WhereTrait
      *             ->whereColumn('orders.user_id', '=', 'users.id');
      *       });
      */
-    public function orWhereExists(Closure|Builder $callback): static
+    public function orWhereExists(Closure|Query $callback): static
     {
         return $this->addWhere(
             $callback,
@@ -523,7 +523,7 @@ trait WhereTrait
      *             ->whereColumn('bans.user_id', '=', 'users.id');
      *       });
      */
-    public function orWhereNotExists(Closure|Builder $callback): static
+    public function orWhereNotExists(Closure|Query $callback): static
     {
         return $this->addWhere(
             $callback,

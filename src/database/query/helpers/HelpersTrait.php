@@ -2,7 +2,7 @@
 
 namespace Arbor\database\query\helpers;
 
-use Arbor\database\query\Builder;
+use Arbor\database\query\Query;
 use Arbor\database\query\Expression;
 use Closure;
 
@@ -42,7 +42,7 @@ trait HelpersTrait
 
 
     // helper method for recursive with
-    public function withRecursive(string $alias, Closure|Builder $query): static
+    public function withRecursive(string $alias, Closure|Query $query): static
     {
         return $this->with($alias, $query, true);
     }
@@ -51,7 +51,7 @@ trait HelpersTrait
     // helper insert method when using subqueries : rare usage
     public function insertUsing(
         array $columns,
-        Closure|Builder|Expression $subQuery
+        Closure|Query|Expression $subQuery
     ): static {
         if ($subQuery instanceof Closure) {
             $subQuery = $this->fragment($subQuery);
@@ -71,7 +71,7 @@ trait HelpersTrait
 
 
     // Helper method for UNION ALL
-    public function unionAll(Closure|Builder $query): static
+    public function unionAll(Closure|Query $query): static
     {
         return $this->union($query, true);
     }

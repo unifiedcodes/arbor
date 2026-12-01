@@ -2,8 +2,10 @@
 
 namespace Arbor\database\schema\grammar;
 
-class SchemaGrammar
+abstract class SchemaGrammar
 {
+    abstract protected function wrap(string $input): string;
+
     /**
      * Compile a CREATE TABLE statement.
      */
@@ -146,19 +148,5 @@ class SchemaGrammar
         }
 
         return $value;
-    }
-
-    /**
-     * Quote MySQL identifiers.
-     */
-    protected function quoteIdentifier(string $identifier): string
-    {
-        if ($identifier === '') {
-            throw new InvalidArgumentException(
-                'Identifier cannot be empty.'
-            );
-        }
-
-        return '`' . str_replace('`', '``', $identifier) . '`';
     }
 }

@@ -644,8 +644,19 @@ abstract class Grammar
         foreach ($this->properties['joins'] as $join) {
             $joinType = strtoupper($join['type']);
             $table = $this->table($join['table'], $join['alias']);
-            $on = $this->conditionList($join['on']);
-            $joins[] = "$joinType JOIN $table ON $on";
+
+            $sql = "$joinType JOIN $table";
+
+            // CROSS JOIN and NATURAL JOIN do not use ON.
+            if (!in_array($joinType, ['CROSS', 'NATURAL'], true)) {
+                $on = $this->conditionList($join['on']);
+
+                if ($on !== '') {
+                    $sql .= " ON $on";
+                }
+            }
+
+            $joins[] = $sql;
         }
 
         $this->mergeBindings('join');

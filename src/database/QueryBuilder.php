@@ -167,6 +167,7 @@ class QueryBuilder extends Builder
                 ->sql($sql)
                 ->prepareStatement();
             $this->lastSql = $sql;
+            $this->lastBindings = [];
             $this->executed = false;
         }
 

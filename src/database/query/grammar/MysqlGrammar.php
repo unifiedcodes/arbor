@@ -35,7 +35,6 @@ class MysqlGrammar extends Grammar
 
 
     // MySQL/MariaDB-compatible workaround for offset without an explicit limit
-
     protected function limit(): string
     {
         $sql = [];

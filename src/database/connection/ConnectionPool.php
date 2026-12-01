@@ -200,7 +200,8 @@ class ConnectionPool
      */
     public function hasConnection(string $name): bool
     {
-        return isset($this->configs[$name]);
+        return isset($this->configs[$name])
+            || isset($this->connections[$name]);
     }
 
     /**

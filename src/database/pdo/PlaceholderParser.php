@@ -1,6 +1,6 @@
 <?php
 
-namespace Arbor\database\utility;
+namespace Arbor\database\pdo;
 
 use RuntimeException;
 

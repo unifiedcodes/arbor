@@ -16,7 +16,7 @@ use Exception;
  * This class is responsible for converting query builder objects into
  * valid SQL strings according to specific database dialect syntax rules.
  */
-abstract class Grammar
+abstract class QueryGrammar
 {
     /**
      * Query builder properties storage

@@ -1,11 +1,11 @@
 <?php
 
-namespace Arbor\database;
+namespace Arbor\database\pdo;
 
 use PDO;
 use Exception;
 use PDOStatement;
-use Arbor\database\utility\PlaceholderParser;
+use Arbor\database\pdo\PlaceholderParser;
 use Arbor\database\connection\Connection;
 use Throwable;
 
@@ -22,7 +22,6 @@ use Throwable;
 class PdoDb
 {
     protected PDO $pdo;
-    protected Connection $connection;
 
     /**
      * @var string|null SQL query string
@@ -53,11 +52,18 @@ class PdoDb
     protected PlaceholderParser $placeholders;
 
 
-    public function __construct(Connection $connection, PlaceholderParser $placeholder)
-    {
+    public function __construct(
+        protected Connection $connection,
+    ) {
         $this->connection = $connection;
         $this->pdo = $connection->getPdo();
-        $this->placeholders = $placeholder;
+
+        $this->placeholders = new PlaceholderParser();
+    }
+
+    public function newInstance(): self
+    {
+        return new self($this->connection);
     }
 
     /**

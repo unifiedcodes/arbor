@@ -1,20 +1,16 @@
 <?php
 
-namespace Arbor\schema;
+namespace Arbor\database\schema;
+
+use InvalidArgumentException;
 
 class Schema
 {
-    public function create(string $table, Closure $callback): void {}
+    public function create(string $tableName, callable $callback)
+    {
+        $table = new Table($tableName);
+        $callback($table);
+    }
 
-    // public function table(string $table, Closure $callback): void;
-
-    // public function drop(string $table): void;
-
-    // public function dropIfExists(string $table): void;
-
-    // public function rename(string $from, string $to): void;
-
-    // public function hasTable(string $table): bool;
-
-    // public function hasColumn(string $table, string $column): bool;
+    public function toSql() {}
 }

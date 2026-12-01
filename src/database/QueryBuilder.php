@@ -3,10 +3,10 @@
 namespace Arbor\database;
 
 
-use Arbor\database\PdoDb;
 use Arbor\database\Database;
 use Arbor\database\query\Builder;
-use Arbor\database\query\grammar\Grammar;
+use Arbor\database\pdo\PdoDb;
+use Arbor\database\query\grammar\QueryGrammar;
 use InvalidArgumentException;
 
 /**
@@ -21,13 +21,6 @@ use InvalidArgumentException;
  */
 class QueryBuilder extends Builder
 {
-    /**
-     * The database instance used for executing queries
-     * 
-     * @var Database
-     */
-    protected Database $database;
-
     /**
      * The prepared statement object, cached after first execution
      * 
@@ -66,10 +59,22 @@ class QueryBuilder extends Builder
      * @param Grammar $grammar The SQL grammar instance for query building
      * @param Database $database The Database orchestrator instance
      */
-    public function __construct(Database $database)
+    public function __construct(
+        protected PdoDb $pdodb,
+        protected QueryGrammar $grammar,
+    ) {}
+
+
+    public function __clone()
     {
-        parent::__construct($database->getGrammar());
-        $this->database = $database;
+        // Give the cloned builder its own mutable database wrapper.
+        $this->pdodb = $this->pdodb->newInstance();
+
+        // Reset execution state.
+        $this->statement = null;
+        $this->lastSql = '';
+        $this->lastBindings = [];
+        $this->executed = false;
     }
 
     /**
@@ -162,10 +167,10 @@ class QueryBuilder extends Builder
         $sql = $this->toSql();
 
         if (!$this->statement || $this->lastSql !== $sql) {
-            $this->statement = $this->database
-                ->getPdoDb()
+            $this->statement = $this->pdodb
                 ->sql($sql)
                 ->prepareStatement();
+
             $this->lastSql = $sql;
             $this->lastBindings = [];
             $this->executed = false;

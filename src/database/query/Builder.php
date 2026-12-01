@@ -4,7 +4,7 @@ namespace Arbor\database\query;
 
 use Closure;
 use InvalidArgumentException;
-use Arbor\database\query\grammar\Grammar;
+use Arbor\database\query\grammar\QueryGrammar;
 use Arbor\database\query\Placeholder;
 use Arbor\database\query\Expression;
 
@@ -25,12 +25,6 @@ use Arbor\database\query\helpers\HelpersTrait;
 class Builder
 {
     use WhereTrait, JoinTrait, HelpersTrait;
-
-
-    /**
-     * The SQL grammar instance responsible for compiling queries
-     */
-    protected Grammar $grammar;
 
     /**
      * The compiled SQL query string
@@ -170,10 +164,7 @@ class Builder
      * 
      * @param Grammar $grammar The SQL grammar instance to use
      */
-    public function __construct(Grammar $grammar)
-    {
-        $this->grammar = $grammar;
-    }
+    public function __construct(protected QueryGrammar $grammar) {}
 
 
     /**

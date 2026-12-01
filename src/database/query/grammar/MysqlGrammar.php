@@ -2,7 +2,7 @@
 
 namespace Arbor\database\query\grammar;
 
-use Arbor\database\query\grammar\Grammar;
+use Arbor\database\query\grammar\QueryGrammar;
 
 /**
  * MySQL-specific SQL grammar implementation.
@@ -10,7 +10,7 @@ use Arbor\database\query\grammar\Grammar;
  * This class extends the base Grammar class to provide MySQL-specific
  * SQL syntax handling, such as proper identifier quoting and parameter placeholders.
  */
-class MysqlGrammar extends Grammar
+class MysqlGrammar extends QueryGrammar
 {
     /**
      * Wraps an identifier in MySQL-specific backtick quotes.

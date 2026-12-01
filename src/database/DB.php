@@ -4,7 +4,7 @@ namespace Arbor\database;
 
 use Arbor\facade\Facade;
 use Arbor\database\Database;
-use Arbor\database\DBResolver;
+use Arbor\database\DBFactory;
 use Exception;
 
 /**
@@ -28,7 +28,7 @@ class DB extends Facade
      */
     protected static function getAccessor(): string
     {
-        return DBResolver::class;
+        return DBFactory::class;
     }
 
     /**
@@ -49,8 +49,8 @@ class DB extends Facade
      */
     public static function on(string $name): Database
     {
-        $instance = static::resolveInstance();
-        return $instance->get($name);
+        $dbFactory = static::resolveInstance();
+        return $dbFactory->make($name);
     }
 
     /**
@@ -69,8 +69,8 @@ class DB extends Facade
     public static function __callStatic($method, $args)
     {
         // get default database object.
-        $instance = static::resolveInstance();
-        $db = $instance->get();
+        $dbFactory = static::resolveInstance();
+        $db = $dbFactory->make();
 
         if (!method_exists($db, $method)) {
             throw new Exception("Method '{$method}' does not exist on database instance.");

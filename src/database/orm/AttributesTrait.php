@@ -261,7 +261,25 @@ trait AttributesTrait
      */
     public function getDirty(): array
     {
-        return array_diff_assoc($this->attributes, $this->original);
+        $dirty = [];
+
+        foreach ($this->attributes as $key => $value) {
+            if (
+                !array_key_exists($key, $this->original) ||
+                $value !== $this->original[$key]
+            ) {
+                $dirty[$key] = $value;
+            }
+        }
+
+        // Treat removed attributes as NULL updates.
+        foreach ($this->original as $key => $value) {
+            if (!array_key_exists($key, $this->attributes)) {
+                $dirty[$key] = null;
+            }
+        }
+
+        return $dirty;
     }
 
 

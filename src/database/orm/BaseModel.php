@@ -6,7 +6,7 @@ use ArrayAccess;
 use JsonSerializable;
 use RuntimeException;
 use Arbor\database\Database;
-use Arbor\database\DatabaseResolver;
+use Arbor\database\DBResolver;
 use Arbor\database\orm\AttributesTrait;
 use Arbor\database\orm\ModelQuery;
 
@@ -17,7 +17,7 @@ use Arbor\database\orm\ModelQuery;
  * It implements ArrayAccess and JsonSerializable interfaces, providing array-like access
  * to model attributes and JSON serialization capabilities.
  * 
- * The class manages database connections through a DatabaseResolver, handles model attributes
+ * The class manages database connections through a DBResolver, handles model attributes
  * using the AttributesTrait, and provides query builder functionality through ModelQuery.
  * 
  * @package Arbor\database\orm
@@ -33,9 +33,9 @@ abstract class BaseModel implements ArrayAccess, JsonSerializable
     /**
      * The database resolver instance used to manage database connections
      * 
-     * @var DatabaseResolver|null
+     * @var DBResolver|null
      */
-    private static ?DatabaseResolver $databaseResolver = null;
+    private static ?DBResolver $DBResolver = null;
 
     /**
      * The database connection name to use for this model
@@ -92,12 +92,12 @@ abstract class BaseModel implements ArrayAccess, JsonSerializable
     /**
      * Set the database resolver for all models
      * 
-     * @param DatabaseResolver $databaseResolver The database resolver instance
+     * @param DBResolver $DBResolver The database resolver instance
      * @return void
      */
-    public static function setResolver(DatabaseResolver $databaseResolver): void
+    public static function setResolver(DBResolver $DBResolver): void
     {
-        static::$databaseResolver = $databaseResolver;
+        static::$DBResolver = $DBResolver;
     }
 
     /**
@@ -112,16 +112,16 @@ abstract class BaseModel implements ArrayAccess, JsonSerializable
      */
     public static function getDatabase(?string $name = null): Database
     {
-        if (!static::$databaseResolver) {
+        if (!static::$DBResolver) {
             $modelName = static::class;
-            throw new RuntimeException("Cannot initiate Model '{$modelName}' — no DatabaseResolver set.");
+            throw new RuntimeException("Cannot initiate Model '{$modelName}' — no DBResolver set.");
         }
 
         $connName = $name
             ?? (static::$connection ?: null)
-            ?? static::$databaseResolver->getDefault();
+            ?? static::$DBResolver->getDefault();
 
-        return static::$databaseResolver->get($connName);
+        return static::$DBResolver->get($connName);
     }
 
     /**

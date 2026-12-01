@@ -4,7 +4,7 @@ namespace Arbor\database;
 
 use Arbor\facade\Facade;
 use Arbor\database\Database;
-use Arbor\database\DatabaseResolver;
+use Arbor\database\DBResolver;
 use Exception;
 
 /**
@@ -28,7 +28,7 @@ class DB extends Facade
      */
     protected static function getAccessor(): string
     {
-        return DatabaseResolver::class;
+        return DBResolver::class;
     }
 
     /**
@@ -50,11 +50,6 @@ class DB extends Facade
     public static function on(string $name): Database
     {
         $instance = static::resolveInstance();
-
-        if (!method_exists($instance, 'get')) {
-            throw new \Exception('DatabaseResolver instance is invalid.');
-        }
-
         return $instance->get($name);
     }
 

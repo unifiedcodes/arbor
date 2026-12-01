@@ -8,7 +8,7 @@ use InvalidArgumentException;
 /**
  * Resolves Database instances from registered connection names.
  */
-class DatabaseResolver
+class DBResolver
 {
     protected ConnectionPool $pool;
 

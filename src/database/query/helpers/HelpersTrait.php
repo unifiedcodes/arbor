@@ -3,7 +3,7 @@
 namespace Arbor\database\query\helpers;
 
 use Arbor\database\query\Query;
-use Arbor\database\query\Expression;
+use Arbor\database\Expression;
 use Closure;
 
 /**

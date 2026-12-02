@@ -4,14 +4,12 @@ namespace Arbor\database\schema;
 
 class Table
 {
-    protected string $name;
-
     protected array $columns = [];
+    protected array $indexes = [];
 
-    public function __construct(string $table)
-    {
-        $this->name = $table;
-    }
+    public function __construct(
+        protected string $name
+    ) {}
 
     public function getTable(): string
     {
@@ -23,12 +21,23 @@ class Table
         return $this->columns;
     }
 
+    public function getIndexes(): array
+    {
+        return $this->indexes;
+    }
+
     protected function addColumn(
         string $type,
         string $name,
         array $options = []
     ): Column {
-        $column = new Column($name, $type, $options);
+        $column = new Column(
+            $name,
+            $type,
+            $options,
+            fn(string $indexType, array $columns, ?string $indexName)
+            => $this->addIndex($indexType, $columns, $indexName)
+        );
 
         $this->columns[] = $column;
 
@@ -37,11 +46,14 @@ class Table
 
     public function id(string $name = 'id'): Column
     {
-        return $this->addColumn('bigInteger', $name, [
+        $column = $this->addColumn('bigInteger', $name, [
             'unsigned' => true,
             'autoIncrement' => true,
-            'primary' => true,
         ]);
+
+        $this->primary($name);
+
+        return $column;
     }
 
     public function integer(string $name): Column
@@ -89,14 +101,71 @@ class Table
         ]);
     }
 
-    public function timestamps(): void
-    {
-        $this->addColumn('timestamp', 'created_at', [
-            'nullable' => true,
+    public function timestamp(
+        string $name,
+        bool $nullable = false
+    ): Column {
+        return $this->addColumn('timestamp', $name, [
+            'nullable' => $nullable,
         ]);
+    }
 
-        $this->addColumn('timestamp', 'updated_at', [
-            'nullable' => true,
-        ]);
+    // index methods
+    protected function addIndex(
+        string $type,
+        string|array $columns,
+        ?string $name = null
+    ): static {
+        $columns = (array) $columns;
+
+        if (empty($columns)) {
+            throw new \InvalidArgumentException(
+                'An index must contain at least one column.'
+            );
+        }
+
+        foreach ($columns as $column) {
+            if (!is_string($column) || $column === '') {
+                throw new \InvalidArgumentException(
+                    'Invalid index column name.'
+                );
+            }
+        }
+
+        $this->indexes[] = new Index(
+            $type,
+            $columns,
+            $name
+        );
+
+        return $this;
+    }
+
+    public function index(
+        string|array $columns,
+        ?string $name = null
+    ): static {
+        return $this->addIndex('index', $columns, $name);
+    }
+
+    public function unique(
+        string|array $columns,
+        ?string $name = null
+    ): static {
+        return $this->addIndex('unique', $columns, $name);
+    }
+
+    public function primary(
+        string|array $columns,
+        ?string $name = null
+    ): static {
+        return $this->addIndex('primary', $columns, $name);
+    }
+
+    public function fullText(
+        string|array $columns,
+        ?string $name = null
+    ): static {
+        return $this->addIndex('fullText', $columns, $name);
     }
 }

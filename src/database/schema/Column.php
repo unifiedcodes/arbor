@@ -2,18 +2,16 @@
 
 namespace Arbor\database\schema;
 
+use Closure;
+
 class Column
 {
-    public string $name;
-    public string $type;
-    public array $options = [];
-
-    public function __construct(string $name, string $type, array $options = [])
-    {
-        $this->name = $name;
-        $this->type = $type;
-        $this->options = $options;
-    }
+    public function __construct(
+        public string $name,
+        public string $type,
+        public array $options = [],
+        public ?Closure $indexCallback = null
+    ) {}
 
     public function nullable(bool $value = true): static
     {
@@ -43,5 +41,35 @@ class Column
     {
         $this->options['primary'] = $value;
         return $this;
+    }
+
+    public function index(?string $name = null): static
+    {
+        $this->addIndex('index', $name);
+        return $this;
+    }
+
+    public function unique(?string $name = null): static
+    {
+        $this->addIndex('unique', $name);
+        return $this;
+    }
+
+    /**
+     * Register an index through the parent table.
+     */
+    protected function addIndex(string $type, ?string $name): void
+    {
+        if ($this->indexCallback === null) {
+            throw new LogicException(
+                'Column is not attached to a table.'
+            );
+        }
+
+        ($this->indexCallback)(
+            $type,
+            [$this->name],
+            $name
+        );
     }
 }

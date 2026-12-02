@@ -2,15 +2,17 @@
 
 namespace Arbor\database;
 
-
 use Closure;
+
 use Arbor\database\pdo\PdoDb;
-use Arbor\database\query\Query;
-use Arbor\database\QueryBuilder;
 use Arbor\database\connection\Connection;
+
 use Arbor\database\query\grammar\QueryGrammar;
+use Arbor\database\query\Query;
+use Arbor\database\query\QueryBuilder;
+
 use Arbor\database\schema\grammar\SchemaGrammar;
-use Arbor\database\schema\Schema;
+use Arbor\database\schema\SchemaBuilder;
 
 
 class Database
@@ -26,6 +28,27 @@ class Database
         return new PdoDb($this->connection);
     }
 
+    public function transaction(Closure $callback): mixed
+    {
+        return $this->getPdoDb()->transaction(
+            fn(PdoDb $pdoDb) => $callback($this)
+        );
+    }
+
+    public function safeTransaction(
+        Closure $callback,
+        mixed &$result = null,
+        string &$error = ''
+    ): bool {
+        try {
+            $result = $this->transaction($callback);
+            return true;
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+            return false;
+        }
+    }
+
     public function raw(string $sql, array $values = []): PdoDb
     {
         $pdoDb = $this->getPdoDb();
@@ -35,7 +58,8 @@ class Database
             ->bindValues($values);
     }
 
-    public function builder(
+    // work with query
+    public function query(
         string|Closure|Query|array $table,
         ?string $alias = null
     ): Query {
@@ -44,6 +68,7 @@ class Database
             ->table($table, $alias);
     }
 
+    // start executing immediately
     public function table(
         string|Closure|Query|array $table,
         ?string $alias = null
@@ -56,8 +81,13 @@ class Database
             ->table($table, $alias);
     }
 
-    public function schema(?string $action = null): Schema
+    public function schema(): SchemaBuilder
     {
-        return new Schema($action);
+        $schema = new SchemaBuilder(
+            $this->getPdoDb(),
+            $this->schemaGrammar
+        );
+
+        return $schema;
     }
 }

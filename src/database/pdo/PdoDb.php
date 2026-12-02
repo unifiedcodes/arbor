@@ -222,7 +222,7 @@ class PdoDb
         try {
             $result = $this->transaction($callback);
             return true;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $error = $e->getMessage();
             return false;
         }

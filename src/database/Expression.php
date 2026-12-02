@@ -1,6 +1,6 @@
 <?php
 
-namespace Arbor\database\query;
+namespace Arbor\database;
 
 /**
  * Class Expression

@@ -5,7 +5,7 @@ namespace Arbor\database\orm;
 use RuntimeException;
 use BadMethodCallException;
 use Arbor\database\Database;
-use Arbor\database\QueryBuilder;
+use Arbor\database\query\QueryBuilder;
 
 /**
  * ModelQuery - ORM Query Builder for Model Operations

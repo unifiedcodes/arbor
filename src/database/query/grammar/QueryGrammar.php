@@ -4,7 +4,7 @@ namespace Arbor\database\query\grammar;
 
 
 use Arbor\database\query\Query;
-use Arbor\database\query\Expression;
+use Arbor\database\Expression;
 use Arbor\database\query\Placeholder;
 use InvalidArgumentException;
 use Exception;

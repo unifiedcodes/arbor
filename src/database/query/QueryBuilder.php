@@ -1,9 +1,8 @@
 <?php
 
-namespace Arbor\database;
+namespace Arbor\database\query;
 
 
-use Arbor\database\Database;
 use Arbor\database\query\Query;
 use Arbor\database\pdo\PdoDb;
 use Arbor\database\query\grammar\QueryGrammar;
@@ -17,7 +16,7 @@ use InvalidArgumentException;
  * database interaction methods. It acts as a bridge between the query building process
  * and the actual database execution.
  * 
- * @package Arbor\database
+ * @package Arbor\database\query
  */
 class QueryBuilder extends Query
 {
@@ -56,13 +55,15 @@ class QueryBuilder extends Query
      * Initializes the Query instance with a grammar for SQL generation
      * and a database connection for execution.
      * 
-     * @param Grammar $grammar The SQL grammar instance for query building
-     * @param Database $database The Database orchestrator instance
+     * @param PdoDb $pdodb pdo wrapper
+     * @param QueryGrammar $grammar 
      */
     public function __construct(
         protected PdoDb $pdodb,
         protected QueryGrammar $grammar,
-    ) {}
+    ) {
+        parent::__construct($grammar);
+    }
 
 
     public function __clone()

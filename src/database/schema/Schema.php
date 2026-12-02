@@ -2,15 +2,27 @@
 
 namespace Arbor\database\schema;
 
-use InvalidArgumentException;
+use Arbor\database\schema\grammar\SchemaGrammar;
 
 class Schema
 {
-    public function create(string $tableName, callable $callback)
+    protected array $create = [];
+
+    public function create(string $tableName, callable $callback): static
     {
         $table = new Table($tableName);
+
         $callback($table);
+
+        $this->create[] = $table;
+
+        return $this;
     }
 
-    public function toSql() {}
+    public function getProperties(): array
+    {
+        return [
+            'create' => $this->create,
+        ];
+    }
 }

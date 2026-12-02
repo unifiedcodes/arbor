@@ -6,7 +6,7 @@ use Closure;
 use InvalidArgumentException;
 use Arbor\database\query\grammar\QueryGrammar;
 use Arbor\database\query\Placeholder;
-use Arbor\database\query\Expression;
+use Arbor\database\Expression;
 
 // helpers
 use Arbor\database\query\helpers\WhereTrait;

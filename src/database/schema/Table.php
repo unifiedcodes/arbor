@@ -6,6 +6,7 @@ class Table
 {
     protected array $columns = [];
     protected array $indexes = [];
+    protected array $foreignKeys = [];
 
     public function __construct(
         protected string $name
@@ -24,6 +25,11 @@ class Table
     public function getIndexes(): array
     {
         return $this->indexes;
+    }
+
+    public function getForeignKeys(): array
+    {
+        return $this->foreignKeys;
     }
 
     protected function addColumn(
@@ -167,5 +173,23 @@ class Table
         ?string $name = null
     ): static {
         return $this->addIndex('fullText', $columns, $name);
+    }
+
+    public function foreign(
+        string|array $columns,
+        string $referencedTable,
+        string|array $referencedColumns = 'id',
+        ?string $name = null
+    ): ForeignKey {
+        $foreignKey = new ForeignKey(
+            (array) $columns,
+            $referencedTable,
+            (array) $referencedColumns,
+            $name
+        );
+
+        $this->foreignKeys[] = $foreignKey;
+
+        return $foreignKey;
     }
 }

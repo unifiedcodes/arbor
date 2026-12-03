@@ -6,6 +6,7 @@ use Arbor\database\Expression;
 use Arbor\database\schema\Column;
 use Arbor\database\schema\Index;
 use Arbor\database\schema\Table;
+use Arbor\database\schema\ForeignKey;
 use InvalidArgumentException;
 
 abstract class SchemaGrammar
@@ -43,11 +44,10 @@ abstract class SchemaGrammar
     /** Compile a CREATE TABLE statement. */
     protected function compileCreate(Table $table): string
     {
-        $this->validateTableStructure($table);
-
         $definitions = array_merge(
             $this->compileTableColumns($table),
-            $this->compileTableIndexes($table)
+            $this->compileTableIndexes($table),
+            $this->compileTableForeignKeys($table)
         );
 
         $tableName = $this->wrap($table->getTable());
@@ -57,40 +57,6 @@ abstract class SchemaGrammar
             . "\n);";
     }
 
-    /** Validate only Arbor-level structural consistency. */
-    protected function validateTableStructure(Table $table): void
-    {
-        $columns = $table->getColumns();
-
-        if ($columns === []) {
-            throw new InvalidArgumentException(
-                'A table must contain at least one column.'
-            );
-        }
-
-        $names = [];
-
-        foreach ($columns as $column) {
-            if (!$column instanceof Column) {
-                throw new InvalidArgumentException(
-                    'Table columns must be Column definitions.'
-                );
-            }
-
-            // wrap() performs the common empty-identifier check.
-            $this->wrap($column->name);
-
-            if (isset($names[$column->name])) {
-                throw new InvalidArgumentException(
-                    "Duplicate column name [{$column->name}]."
-                );
-            }
-
-            $names[$column->name] = true;
-        }
-
-        $this->wrap($table->getTable());
-    }
 
     /** Compile all table columns. */
     protected function compileTableColumns(Table $table): array
@@ -107,8 +73,6 @@ abstract class SchemaGrammar
     /** Compile an individual column definition. */
     protected function compileColumn(Column $column): string
     {
-        $this->validateColumnDefinition($column);
-
         $name = $this->wrap($column->name);
         $type = $this->compileType($column);
         $options = $column->options;
@@ -168,38 +132,7 @@ abstract class SchemaGrammar
         };
     }
 
-    /** Validate Arbor's option representation, not database compatibility. */
-    protected function validateColumnDefinition(Column $column): void
-    {
-        $supportedOptions = [
-            'length',
-            'precision',
-            'scale',
-            'autoIncrement',
-            'unsigned',
-            'nullable',
-            'default',
-        ];
 
-        foreach (array_keys($column->options) as $option) {
-            if (!in_array($option, $supportedOptions, true)) {
-                throw new InvalidArgumentException(
-                    "Unsupported column option [{$option}]."
-                );
-            }
-        }
-
-        foreach (['autoIncrement', 'unsigned', 'nullable'] as $option) {
-            if (
-                array_key_exists($option, $column->options)
-                && !is_bool($column->options[$option])
-            ) {
-                throw new InvalidArgumentException(
-                    "Column option [{$option}] must be a boolean."
-                );
-            }
-        }
-    }
 
     /** Compile a default value. */
     protected function compileDefault(mixed $value): string
@@ -243,7 +176,6 @@ abstract class SchemaGrammar
     protected function compileTableIndexes(Table $table): array
     {
         $indexes = $table->getIndexes();
-        $this->validateIndexes($table, $indexes);
 
         $definitions = [];
 
@@ -278,108 +210,6 @@ abstract class SchemaGrammar
         };
     }
 
-    /** Validate index definitions against the Arbor table definition. */
-    protected function validateIndexes(Table $table, array $indexes): void
-    {
-        $availableColumns = array_map(
-            fn(Column $column) => $column->name,
-            $table->getColumns()
-        );
-
-        $primaryCount = 0;
-        $definitions = [];
-        $names = [];
-
-        foreach ($indexes as $index) {
-            if (!$index instanceof Index) {
-                throw new InvalidArgumentException(
-                    'Table indexes must be Index definitions.'
-                );
-            }
-
-            $this->validateIndex($index, $availableColumns);
-
-            if ($index->type === 'primary' && ++$primaryCount > 1) {
-                throw new InvalidArgumentException(
-                    'A table can have only one primary key.'
-                );
-            }
-
-            $definition = serialize([$index->type, $index->columns]);
-
-            if (isset($definitions[$definition])) {
-                throw new InvalidArgumentException(
-                    'Duplicate index definition.'
-                );
-            }
-
-            $definitions[$definition] = true;
-
-            $name = $this->resolveIndexName($table, $index);
-
-            if ($name === null) {
-                continue;
-            }
-
-            $this->wrap($name);
-
-            if (isset($names[$name])) {
-                throw new InvalidArgumentException(
-                    "Duplicate index name [{$name}]."
-                );
-            }
-
-            $names[$name] = true;
-        }
-    }
-
-    /** Validate the shape and references of one index. */
-    protected function validateIndex(Index $index, array $availableColumns): void
-    {
-        if (!in_array($index->type, ['index', 'unique', 'primary', 'fullText'], true)) {
-            throw new InvalidArgumentException(
-                "Unsupported index type: {$index->type}"
-            );
-        }
-
-        if ($index->columns === []) {
-            throw new InvalidArgumentException(
-                'An index must contain at least one column.'
-            );
-        }
-
-        foreach ($index->columns as $column) {
-            if (!is_string($column) || $column === '') {
-                throw new InvalidArgumentException(
-                    'Invalid index column name.'
-                );
-            }
-
-            if (!in_array($column, $availableColumns, true)) {
-                throw new InvalidArgumentException(
-                    "Index references unknown column [{$column}]."
-                );
-            }
-        }
-
-        if (count($index->columns) !== count(array_unique($index->columns))) {
-            throw new InvalidArgumentException(
-                'An index cannot contain duplicate columns.'
-            );
-        }
-
-        if ($index->type === 'primary' && $index->name !== null) {
-            throw new InvalidArgumentException(
-                'A primary key cannot have a custom name.'
-            );
-        }
-
-        if ($index->name !== null && $index->name === '') {
-            throw new InvalidArgumentException(
-                'Index name cannot be empty.'
-            );
-        }
-    }
 
     /** Resolve an explicit or generated index name. */
     protected function resolveIndexName(Table $table, Index $index): ?string
@@ -404,5 +234,54 @@ abstract class SchemaGrammar
         return $table->getTable()
             . '_' . implode('_', $index->columns)
             . '_' . $suffix;
+    }
+
+
+    /** Compile all table foreign keys. */
+    protected function compileTableForeignKeys(Table $table): array
+    {
+        $foreignKeys = $table->getForeignKeys();
+
+        $definitions = [];
+
+        foreach ($foreignKeys as $foreignKey) {
+            $definitions[] = $this->compileForeignKey(
+                $foreignKey
+            );
+        }
+
+        return $definitions;
+    }
+
+    /** Compile an individual foreign key. */
+    protected function compileForeignKey(ForeignKey $foreignKey): string
+    {
+        $columns = implode(', ', array_map(
+            fn(string $column) => $this->wrap($column),
+            $foreignKey->columns
+        ));
+
+        $referencedColumns = implode(', ', array_map(
+            fn(string $column) => $this->wrap($column),
+            $foreignKey->referencedColumns
+        ));
+
+        $name = $foreignKey->name
+            ?? 'fk_' . implode('_', $foreignKey->columns);
+
+        $sql = 'CONSTRAINT ' . $this->wrap($name)
+            . " FOREIGN KEY ({$columns})"
+            . ' REFERENCES ' . $this->wrap($foreignKey->referencedTable)
+            . " ({$referencedColumns})";
+
+        if ($foreignKey->onDelete !== null) {
+            $sql .= ' ON DELETE ' . $foreignKey->onDelete;
+        }
+
+        if ($foreignKey->onUpdate !== null) {
+            $sql .= ' ON UPDATE ' . $foreignKey->onUpdate;
+        }
+
+        return $sql;
     }
 }

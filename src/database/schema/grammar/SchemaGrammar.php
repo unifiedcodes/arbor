@@ -78,9 +78,40 @@ abstract class SchemaGrammar
             $this->foreignKeys($tableName, $table)
         );
 
+        $options = $this->tableOptions($table);
+
         return "CREATE TABLE {$this->wrap($tableName)} (\n    "
             . implode(",\n    ", $definitions)
-            . "\n);";
+            . "\n)"
+            . ($options ? ' ' . implode(' ', $options) : '')
+            . ';';
+    }
+
+    /** Compile table options. */
+    protected function tableOptions(Table $table): array
+    {
+        $options = $table->getOptions();
+
+        $compiled = [];
+
+        foreach ($options as $option => $value) {
+            $compiled[] = match ($option) {
+
+                'engine' => 'ENGINE=' . $value,
+
+                'charset' => 'DEFAULT CHARSET=' . $value,
+
+                'collation' => 'COLLATE=' . $value,
+
+                'comment' => 'COMMENT=' . $this->literal($value),
+
+                default => throw new InvalidArgumentException(
+                    "Unsupported table option: {$option}"
+                ),
+            };
+        }
+
+        return $compiled;
     }
 
 
@@ -349,6 +380,11 @@ abstract class SchemaGrammar
             $clauses[] = $this->alterClause($change);
         }
 
+        array_push(
+            $clauses,
+            ...$this->tableOptions($table)
+        );
+
         if (empty($clauses)) {
             return [];
         }
@@ -369,7 +405,30 @@ abstract class SchemaGrammar
     protected function alterClause(array $change): string
     {
         return match ($change['type']) {
+
             'dropColumn' => 'DROP COLUMN ' . $this->wrap($change['name']),
+
+            'renameColumn' => 'RENAME COLUMN '
+                . $this->wrap($change['from'])
+                . ' TO '
+                . $this->wrap($change['to']),
+
+            'modifyColumn' => 'MODIFY COLUMN '
+                . $this->column($change['column']),
+
+            // Index operations
+            'dropIndex' => 'DROP INDEX '
+                . $this->wrap($change['name']),
+
+            'dropPrimary' => 'DROP PRIMARY KEY',
+
+            'renameIndex' => 'RENAME INDEX '
+                . $this->wrap($change['from'])
+                . ' TO '
+                . $this->wrap($change['to']),
+
+            'dropForeign' => 'DROP FOREIGN KEY '
+                . $this->wrap($change['name']),
 
             default => throw new InvalidArgumentException(
                 "Unsupported alter operation: {$change['type']}"

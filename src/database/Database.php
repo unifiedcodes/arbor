@@ -90,4 +90,9 @@ class Database
 
         return $schema;
     }
+
+    public function expr(string $value): Expression
+    {
+        return new Expression($value);
+    }
 }

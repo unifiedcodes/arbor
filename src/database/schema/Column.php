@@ -13,6 +13,19 @@ class Column
         public ?Closure $indexCallback = null
     ) {}
 
+    public function setType(
+        string $type,
+        array $options = []
+    ): static {
+        $this->type = $type;
+        $this->options = array_replace(
+            $this->options,
+            $options
+        );
+
+        return $this;
+    }
+
     public function nullable(bool $value = true): static
     {
         $this->options['nullable'] = $value;
@@ -37,9 +50,9 @@ class Column
         return $this;
     }
 
-    public function primary(bool $value = true): static
+    public function primary(?string $name = null): static
     {
-        $this->options['primary'] = $value;
+        $this->addIndex('primary', $name);
         return $this;
     }
 

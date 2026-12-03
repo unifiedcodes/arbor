@@ -10,6 +10,12 @@ class Table
     protected array $indexes = [];
     protected array $foreignKeys = [];
     protected array $changes = [];
+    protected array $options = [];
+
+    public function getOptions(): array
+    {
+        return $this->options;
+    }
 
     public function getChanges(): array
     {
@@ -192,6 +198,33 @@ class Table
         return $foreignKey;
     }
 
+
+    public function engine(string $engine): static
+    {
+        $this->options['engine'] = $engine;
+        return $this;
+    }
+
+    public function charset(string $charset): static
+    {
+        $this->options['charset'] = $charset;
+        return $this;
+    }
+
+    public function collation(string $collation): static
+    {
+        $this->options['collation'] = $collation;
+        return $this;
+    }
+
+    public function comment(string $comment): static
+    {
+        $this->options['comment'] = $comment;
+        return $this;
+    }
+
+    // alteration
+
     public function dropColumn(string|array $columns): static
     {
         foreach ((array) $columns as $column) {
@@ -200,6 +233,81 @@ class Table
                 'name' => $column,
             ];
         }
+
+        return $this;
+    }
+
+    public function renameColumn(
+        string $from,
+        string $to
+    ): static {
+        $this->changes[] = [
+            'type' => 'renameColumn',
+            'from' => $from,
+            'to' => $to,
+        ];
+
+        return $this;
+    }
+
+    public function modifyColumn(
+        string $name,
+        callable $callback
+    ): static {
+        $column = new Column($name, '');
+
+        $callback($column);
+
+        $this->changes[] = [
+            'type' => 'modifyColumn',
+            'column' => $column,
+        ];
+
+        return $this;
+    }
+
+
+    // Drop index
+    public function dropIndex(string $name): static
+    {
+        $this->changes[] = [
+            'type' => 'dropIndex',
+            'name' => $name,
+        ];
+
+        return $this;
+    }
+
+    // Drop primary key
+    public function dropPrimary(): static
+    {
+        $this->changes[] = [
+            'type' => 'dropPrimary',
+        ];
+
+        return $this;
+    }
+
+    // Rename index
+    public function renameIndex(
+        string $from,
+        string $to
+    ): static {
+        $this->changes[] = [
+            'type' => 'renameIndex',
+            'from' => $from,
+            'to' => $to,
+        ];
+
+        return $this;
+    }
+
+    public function dropForeign(string $name): static
+    {
+        $this->changes[] = [
+            'type' => 'dropForeign',
+            'name' => $name,
+        ];
 
         return $this;
     }

@@ -7,6 +7,7 @@ use Arbor\database\query\grammar\QueryGrammar;
 use Arbor\database\schema\grammar\SchemaGrammar;
 use InvalidArgumentException;
 
+
 /**
  * Resolves Database instances from registered connection names.
  */
@@ -19,7 +20,8 @@ class DBFactory
 
     public function __construct(
         protected readonly ConnectionPool $connectionPool,
-        ?string $default = null
+        ?string $default = null,
+        protected readonly bool $schemaAlterGrouping = true,
     ) {
         if ($default !== null && !$connectionPool->hasConnection($default)) {
             throw new InvalidArgumentException(
@@ -78,6 +80,10 @@ class DBFactory
             throw new \RuntimeException(
                 "Grammar class [$className] not found for driver [$driver]."
             );
+        }
+
+        if ($type == 'schema') {
+            return new $className($this->schemaAlterGrouping);
         }
 
         return new $className();

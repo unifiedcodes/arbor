@@ -2,19 +2,18 @@
 
 namespace Arbor\database\schema;
 
+use InvalidArgumentException;
+
 class Table
 {
     protected array $columns = [];
     protected array $indexes = [];
     protected array $foreignKeys = [];
+    protected array $changes = [];
 
-    public function __construct(
-        protected string $name
-    ) {}
-
-    public function getTable(): string
+    public function getChanges(): array
     {
-        return $this->name;
+        return $this->changes;
     }
 
     public function getColumns(): array
@@ -125,14 +124,14 @@ class Table
         $columns = (array) $columns;
 
         if (empty($columns)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 'An index must contain at least one column.'
             );
         }
 
         foreach ($columns as $column) {
             if (!is_string($column) || $column === '') {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     'Invalid index column name.'
                 );
             }
@@ -191,5 +190,17 @@ class Table
         $this->foreignKeys[] = $foreignKey;
 
         return $foreignKey;
+    }
+
+    public function dropColumn(string|array $columns): static
+    {
+        foreach ((array) $columns as $column) {
+            $this->changes[] = [
+                'type' => 'dropColumn',
+                'name' => $column,
+            ];
+        }
+
+        return $this;
     }
 }

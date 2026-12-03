@@ -6,23 +6,77 @@ use Arbor\database\schema\grammar\SchemaGrammar;
 
 class Schema
 {
-    protected array $create = [];
+    protected array $operations = [];
 
-    public function create(string $tableName, callable $callback): static
-    {
-        $table = new Table($tableName);
+    protected function addOperation(
+        Action $action,
+        string $tableName,
+        ?callable $callback = null,
+        array $options = []
+    ): static {
+        $definition = null;
 
-        $callback($table);
+        if ($callback !== null) {
+            $definition = new Table();
 
-        $this->create[] = $table;
+            $callback($definition);
+        }
+
+        $this->operations[] = new Operation(
+            $action,
+            $tableName,
+            $definition,
+            $options
+        );
 
         return $this;
     }
 
-    public function getProperties(): array
+    public function create(string $tableName, callable $callback): static
     {
-        return [
-            'create' => $this->create,
-        ];
+        return $this->addOperation(
+            Action::CREATE,
+            $tableName,
+            $callback
+        );
+    }
+
+    public function alter(string $tableName, callable $callback): static
+    {
+        return $this->addOperation(
+            Action::ALTER,
+            $tableName,
+            $callback
+        );
+    }
+
+    public function drop(string $tableName): static
+    {
+        return $this->addOperation(Action::DROP, $tableName);
+    }
+
+    public function dropIfExists(string $tableName): static
+    {
+        return $this->addOperation(Action::DROP_IF_EXISTS, $tableName);
+    }
+
+    public function truncate(string $tableName): static
+    {
+        return $this->addOperation(Action::TRUNCATE, $tableName);
+    }
+
+    public function rename(string $from, string $to): static
+    {
+        return $this->addOperation(
+            Action::RENAME,
+            $from,
+            null,
+            ['renameTo' => $to]
+        );
+    }
+
+    public function getOperations(): array
+    {
+        return $this->operations;
     }
 }

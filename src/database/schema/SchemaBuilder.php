@@ -15,7 +15,7 @@ class SchemaBuilder extends Schema
 
     public function toSql(): array
     {
-        return $this->grammar->compile($this->getProperties());
+        return $this->grammar->compile($this->getOperations());
     }
 
     public function execute(): PdoDb

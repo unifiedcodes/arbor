@@ -2,6 +2,8 @@
 
 namespace Arbor\database\schema\grammar;
 
+use Arbor\database\schema\Action;
+use Arbor\database\schema\Operation;
 use Arbor\database\Expression;
 use Arbor\database\schema\Column;
 use Arbor\database\schema\Index;
@@ -9,72 +11,96 @@ use Arbor\database\schema\Table;
 use Arbor\database\schema\ForeignKey;
 use InvalidArgumentException;
 
+
 abstract class SchemaGrammar
 {
     /** Quote driver-specific identifiers. */
     abstract protected function wrap(string $input): string;
 
     /** Compile a driver-specific SQL literal. */
-    abstract protected function compileLiteral(mixed $value): string;
+    abstract protected function literal(mixed $value): string;
 
+    // stub for shrotening identifier.
+    protected function shortenIdentifier(
+        string $name
+    ): string {
+        return $name;
+    }
+
+    public function __construct(protected bool $groupAlterStatements = true) {}
 
     /**
      * Compile schema operations into SQL statements.
-     *
-     * The input shape is intentionally kept compatible with the existing
-     * grammar: ['create' => [Table, ...]].
      */
-    public function compile(array $properties): array
+    public function compile(array $operations): array
     {
         $statements = [];
 
-        foreach ($properties['create'] ?? [] as $table) {
-            if (!$table instanceof Table) {
-                throw new InvalidArgumentException(
-                    'Create operations must contain Table definitions.'
-                );
-            }
+        foreach ($operations as $operation) {
 
-            $statements[] = $this->compileCreate($table);
+            $compiled = $this->operation($operation);
+
+            array_push($statements, ...$compiled);
         }
 
         return $statements;
     }
 
-    /** Compile a CREATE TABLE statement. */
-    protected function compileCreate(Table $table): string
+    /**
+     * Compile an individual schema operation.
+     */
+    protected function operation(Operation $operation): array
     {
+        return (array) match ($operation->type) {
+            Action::CREATE => $this->create($operation),
+
+            Action::ALTER => $this->alter($operation),
+
+            Action::DROP => $this->drop($operation),
+
+            Action::DROP_IF_EXISTS => $this->drop($operation, true),
+
+            Action::TRUNCATE => $this->truncate($operation),
+
+            Action::RENAME => $this->rename($operation),
+        };
+    }
+
+    /** Compile a CREATE TABLE statement. */
+    protected function create(Operation $operation): string
+    {
+        $tableName = $operation->table;
+        $table = $operation->definition;
+
         $definitions = array_merge(
-            $this->compileTableColumns($table),
-            $this->compileTableIndexes($table),
-            $this->compileTableForeignKeys($table)
+            $this->columns($table),
+            $this->indexes($tableName, $table),
+            $this->foreignKeys($tableName, $table)
         );
 
-        $tableName = $this->wrap($table->getTable());
-
-        return "CREATE TABLE {$tableName} (\n    "
+        return "CREATE TABLE {$this->wrap($tableName)} (\n    "
             . implode(",\n    ", $definitions)
             . "\n);";
     }
 
 
     /** Compile all table columns. */
-    protected function compileTableColumns(Table $table): array
+    protected function columns(Table $table): array
     {
         $definitions = [];
 
         foreach ($table->getColumns() as $column) {
-            $definitions[] = $this->compileColumn($column);
+            $definitions[] = $this->column($column);
         }
 
         return $definitions;
     }
 
     /** Compile an individual column definition. */
-    protected function compileColumn(Column $column): string
+    protected function column(Column $column): string
     {
         $name = $this->wrap($column->name);
-        $type = $this->compileType($column);
+        $type = $this->columnType($column);
         $options = $column->options;
 
         $sql = "{$name} {$type}";
@@ -94,14 +120,14 @@ abstract class SchemaGrammar
         }
 
         if (array_key_exists('default', $options)) {
-            $sql .= ' DEFAULT ' . $this->compileDefault($options['default']);
+            $sql .= ' DEFAULT ' . $this->defaultValue($options['default']);
         }
 
         return $sql;
     }
 
     /** Map Arbor column types to MySQL types. */
-    protected function compileType(Column $column): string
+    protected function columnType(Column $column): string
     {
         $options = $column->options;
 
@@ -135,7 +161,7 @@ abstract class SchemaGrammar
 
 
     /** Compile a default value. */
-    protected function compileDefault(mixed $value): string
+    protected function defaultValue(mixed $value): string
     {
         if ($value === null) {
             return 'NULL';
@@ -173,21 +199,21 @@ abstract class SchemaGrammar
     }
 
     /** Compile all table indexes. */
-    protected function compileTableIndexes(Table $table): array
+    protected function indexes(string $tableName, Table $table): array
     {
         $indexes = $table->getIndexes();
 
         $definitions = [];
 
         foreach ($indexes as $index) {
-            $definitions[] = $this->compileIndex($table, $index);
+            $definitions[] = $this->index($tableName, $index);
         }
 
         return $definitions;
     }
 
     /** Compile an index definition. */
-    protected function compileIndex(Table $table, Index $index): string
+    protected function index(string $tableName, Index $index): string
     {
         $columns = implode(', ', array_map(
             fn(string $column) => $this->wrap($column),
@@ -198,7 +224,7 @@ abstract class SchemaGrammar
             return "PRIMARY KEY ({$columns})";
         }
 
-        $name = $this->wrap($this->resolveIndexName($table, $index));
+        $name = $this->wrap($this->resolveIndexName($tableName, $index));
 
         return match ($index->type) {
             'index' => "INDEX {$name} ({$columns})",
@@ -212,7 +238,7 @@ abstract class SchemaGrammar
 
 
     /** Resolve an explicit or generated index name. */
-    protected function resolveIndexName(Table $table, Index $index): ?string
+    protected function resolveIndexName(string $tableName, Index $index): ?string
     {
         if ($index->type === 'primary') {
             return null;
@@ -231,21 +257,22 @@ abstract class SchemaGrammar
             ),
         };
 
-        return $table->getTable()
+        $name = $tableName
             . '_' . implode('_', $index->columns)
             . '_' . $suffix;
+
+        return $this->shortenIdentifier($name);
     }
 
 
     /** Compile all table foreign keys. */
-    protected function compileTableForeignKeys(Table $table): array
+    protected function foreignKeys(string $tableName, Table $table): array
     {
-        $foreignKeys = $table->getForeignKeys();
-
         $definitions = [];
 
-        foreach ($foreignKeys as $foreignKey) {
-            $definitions[] = $this->compileForeignKey(
+        foreach ($table->getForeignKeys() as $foreignKey) {
+            $definitions[] = $this->foreignKey(
+                $tableName,
                 $foreignKey
             );
         }
@@ -254,8 +281,10 @@ abstract class SchemaGrammar
     }
 
     /** Compile an individual foreign key. */
-    protected function compileForeignKey(ForeignKey $foreignKey): string
-    {
+    protected function foreignKey(
+        string $tableName,
+        ForeignKey $foreignKey
+    ): string {
         $columns = implode(', ', array_map(
             fn(string $column) => $this->wrap($column),
             $foreignKey->columns
@@ -266,8 +295,15 @@ abstract class SchemaGrammar
             $foreignKey->referencedColumns
         ));
 
-        $name = $foreignKey->name
-            ?? 'fk_' . implode('_', $foreignKey->columns);
+        $name = $foreignKey->name;
+
+        if ($name === null) {
+            $name = $tableName
+                . '_' . implode('_', $foreignKey->columns)
+                . '_foreign';
+
+            $name = $this->shortenIdentifier($name);
+        }
 
         $sql = 'CONSTRAINT ' . $this->wrap($name)
             . " FOREIGN KEY ({$columns})"
@@ -283,5 +319,92 @@ abstract class SchemaGrammar
         }
 
         return $sql;
+    }
+
+    /** Compile an ALTER TABLE operation. */
+    protected function alter(Operation $operation): array|string
+    {
+        $tableName = $operation->table;
+        $table = $operation->definition;
+
+        $clauses = [];
+
+        // Add columns
+        foreach ($this->columns($table) as $column) {
+            $clauses[] = 'ADD COLUMN ' . $column;
+        }
+
+        // Add indexes
+        foreach ($this->indexes($tableName, $table) as $index) {
+            $clauses[] = 'ADD ' . $index;
+        }
+
+        // Add foreign keys
+        foreach ($this->foreignKeys($tableName, $table) as $foreignKey) {
+            $clauses[] = 'ADD ' . $foreignKey;
+        }
+
+        // Other changes
+        foreach ($table->getChanges() as $change) {
+            $clauses[] = $this->alterClause($change);
+        }
+
+        if (empty($clauses)) {
+            return [];
+        }
+
+        $alterSql = "ALTER TABLE {$this->wrap($tableName)}";
+
+        if ($this->groupAlterStatements) {
+            return $alterSql . ' ' . implode(",\n    ", $clauses) . ';';
+        }
+
+        return array_map(
+            fn(string $clause) => $alterSql . ' ' . $clause . ';',
+            $clauses
+        );
+    }
+
+    /** Compile an individual alteration. */
+    protected function alterClause(array $change): string
+    {
+        return match ($change['type']) {
+            'dropColumn' => 'DROP COLUMN ' . $this->wrap($change['name']),
+
+            default => throw new InvalidArgumentException(
+                "Unsupported alter operation: {$change['type']}"
+            ),
+        };
+    }
+
+    /** Compile a DROP TABLE statement. */
+    protected function drop(
+        Operation $operation,
+        bool $ifExists = false
+    ): string {
+
+        $tableName = $this->wrap($operation->table);
+
+        return 'DROP TABLE '
+            . ($ifExists ? 'IF EXISTS ' : '')
+            . $tableName
+            . ';';
+    }
+
+
+    protected function truncate(Operation $operation): string
+    {
+        return 'TRUNCATE TABLE '
+            . $this->wrap($operation->table)
+            . ';';
+    }
+
+    protected function rename(Operation $operation): string
+    {
+        return 'RENAME TABLE '
+            . $this->wrap($operation->table)
+            . ' TO '
+            . $this->wrap($operation->options['renameTo'])
+            . ';';
     }
 }

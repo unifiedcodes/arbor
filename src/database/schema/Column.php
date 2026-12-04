@@ -85,4 +85,62 @@ class Column
             $name
         );
     }
+
+    public function spatial(?string $name = null): static
+    {
+        $this->addIndex('spatial', $name);
+        return $this;
+    }
+
+    public function comment(string $comment): static
+    {
+        $this->options['comment'] = $comment;
+        return $this;
+    }
+
+    public function first(): static
+    {
+        $this->options['position'] = 'first';
+        return $this;
+    }
+
+    public function after(string $column): static
+    {
+        $this->options['position'] = [
+            'type' => 'after',
+            'column' => $column,
+        ];
+
+        return $this;
+    }
+
+    public function useCurrentOnUpdate(bool $value = true): static
+    {
+        $this->options['onUpdateCurrentTimestamp'] = $value;
+        return $this;
+    }
+
+    public function srid(int $srid): static
+    {
+        $this->options['srid'] = $srid;
+        return $this;
+    }
+
+    public function generatedAs(string $expression): static
+    {
+        $this->options['generatedAs'] = $expression;
+        return $this;
+    }
+
+    public function stored(): static
+    {
+        $this->options['generatedStorage'] = 'STORED';
+        return $this;
+    }
+
+    public function virtual(): static
+    {
+        $this->options['generatedStorage'] = 'VIRTUAL';
+        return $this;
+    }
 }

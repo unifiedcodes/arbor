@@ -114,10 +114,12 @@ class Table
 
     public function timestamp(
         string $name,
-        bool $nullable = false
+        bool $nullable = false,
+        ?int $precision = null
     ): Column {
         return $this->addColumn('timestamp', $name, [
             'nullable' => $nullable,
+            'precision' => $precision,
         ]);
     }
 
@@ -125,7 +127,10 @@ class Table
     protected function addIndex(
         string $type,
         string|array $columns,
-        ?string $name = null
+        ?string $name = null,
+        ?string $algorithm = null,
+        array $prefixLengths = [],
+        array $orders = []
     ): static {
         $columns = (array) $columns;
 
@@ -146,7 +151,10 @@ class Table
         $this->indexes[] = new Index(
             $type,
             $columns,
-            $name
+            $name,
+            $algorithm,
+            $prefixLengths,
+            $orders
         );
 
         return $this;
@@ -154,16 +162,36 @@ class Table
 
     public function index(
         string|array $columns,
-        ?string $name = null
+        ?string $name = null,
+        ?string $algorithm = null,
+        array $prefixLengths = [],
+        array $orders = []
     ): static {
-        return $this->addIndex('index', $columns, $name);
+        return $this->addIndex(
+            'index',
+            $columns,
+            $name,
+            $algorithm,
+            $prefixLengths,
+            $orders
+        );
     }
 
     public function unique(
         string|array $columns,
-        ?string $name = null
+        ?string $name = null,
+        ?string $algorithm = null,
+        array $prefixLengths = [],
+        array $orders = []
     ): static {
-        return $this->addIndex('unique', $columns, $name);
+        return $this->addIndex(
+            'unique',
+            $columns,
+            $name,
+            $algorithm,
+            $prefixLengths,
+            $orders
+        );
     }
 
     public function primary(
@@ -178,6 +206,13 @@ class Table
         ?string $name = null
     ): static {
         return $this->addIndex('fullText', $columns, $name);
+    }
+
+    public function spatial(
+        string|array $columns,
+        ?string $name = null
+    ): static {
+        return $this->addIndex('spatial', $columns, $name);
     }
 
     public function foreign(
@@ -310,5 +345,174 @@ class Table
         ];
 
         return $this;
+    }
+
+    public function tinyInteger(string $name): Column
+    {
+        return $this->addColumn('tinyInteger', $name);
+    }
+
+    public function smallInteger(string $name): Column
+    {
+        return $this->addColumn('smallInteger', $name);
+    }
+
+    public function mediumInteger(string $name): Column
+    {
+        return $this->addColumn('mediumInteger', $name);
+    }
+
+    public function float(
+        string $name,
+        ?int $precision = null
+    ): Column {
+        return $this->addColumn('float', $name, [
+            'precision' => $precision,
+        ]);
+    }
+
+    public function double(
+        string $name,
+        ?int $precision = null
+    ): Column {
+        return $this->addColumn('double', $name, [
+            'precision' => $precision,
+        ]);
+    }
+
+    public function date(string $name): Column
+    {
+        return $this->addColumn('date', $name);
+    }
+
+    public function time(string $name): Column
+    {
+        return $this->addColumn('time', $name);
+    }
+
+    public function dateTime(
+        string $name,
+        ?int $precision = null
+    ): Column {
+        return $this->addColumn('dateTime', $name, [
+            'precision' => $precision,
+        ]);
+    }
+
+    public function json(string $name): Column
+    {
+        return $this->addColumn('json', $name);
+    }
+
+    public function uuid(string $name): Column
+    {
+        return $this->addColumn('uuid', $name);
+    }
+
+    public function binary(
+        string $name,
+        int $length = 1
+    ): Column {
+        return $this->addColumn('binary', $name, [
+            'length' => $length,
+        ]);
+    }
+
+    public function varbinary(
+        string $name,
+        int $length = 255
+    ): Column {
+        return $this->addColumn('varbinary', $name, [
+            'length' => $length,
+        ]);
+    }
+
+    public function blob(string $name): Column
+    {
+        return $this->addColumn('blob', $name);
+    }
+
+    public function mediumBlob(string $name): Column
+    {
+        return $this->addColumn('mediumBlob', $name);
+    }
+
+    public function longBlob(string $name): Column
+    {
+        return $this->addColumn('longBlob', $name);
+    }
+
+    public function tinyText(string $name): Column
+    {
+        return $this->addColumn('tinyText', $name);
+    }
+
+    public function mediumText(string $name): Column
+    {
+        return $this->addColumn('mediumText', $name);
+    }
+
+    public function longText(string $name): Column
+    {
+        return $this->addColumn('longText', $name);
+    }
+
+    public function enum(string $name, array $values): Column
+    {
+        return $this->addColumn('enum', $name, [
+            'values' => $values,
+        ]);
+    }
+
+    public function set(string $name, array $values): Column
+    {
+        return $this->addColumn('set', $name, [
+            'values' => $values,
+        ]);
+    }
+
+    public function year(string $name): Column
+    {
+        return $this->addColumn('year', $name);
+    }
+
+    public function geometry(string $name): Column
+    {
+        return $this->addColumn('geometry', $name);
+    }
+
+    public function point(string $name): Column
+    {
+        return $this->addColumn('point', $name);
+    }
+
+    public function lineString(string $name): Column
+    {
+        return $this->addColumn('lineString', $name);
+    }
+
+    public function polygon(string $name): Column
+    {
+        return $this->addColumn('polygon', $name);
+    }
+
+    public function multiPoint(string $name): Column
+    {
+        return $this->addColumn('multiPoint', $name);
+    }
+
+    public function multiLineString(string $name): Column
+    {
+        return $this->addColumn('multiLineString', $name);
+    }
+
+    public function multiPolygon(string $name): Column
+    {
+        return $this->addColumn('multiPolygon', $name);
+    }
+
+    public function geometryCollection(string $name): Column
+    {
+        return $this->addColumn('geometryCollection', $name);
     }
 }

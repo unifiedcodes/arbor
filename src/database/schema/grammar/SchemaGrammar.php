@@ -25,6 +25,36 @@ abstract class SchemaGrammar
         return $name;
     }
 
+    /** Wrap index columns, including prefix lengths and sort directions. */
+    protected function wrapIndexColumns(Index $index): string
+    {
+        return implode(', ', array_map(
+            function (string $column) use ($index): string {
+                $sql = $this->wrap($column);
+
+                if (isset($index->prefixLengths[$column])) {
+                    $sql .= '(' . $index->prefixLengths[$column] . ')';
+                }
+
+                if (isset($index->orders[$column])) {
+                    $order = strtoupper($index->orders[$column]);
+
+                    $order = match ($order) {
+                        'ASC', 'DESC' => $order,
+                        default => throw new InvalidArgumentException(
+                            "Unsupported index column order: {$order}"
+                        ),
+                    };
+
+                    $sql .= ' ' . $order;
+                }
+
+                return $sql;
+            },
+            $index->columns
+        ));
+    }
+
     public function __construct(
         protected bool $groupAlterStatements = true
     ) {}
@@ -53,6 +83,8 @@ abstract class SchemaGrammar
     {
         return match ($operation->type) {
             Action::CREATE => $this->create($operation),
+            Action::CREATE_IF_NOT_EXISTS => $this->create($operation, true),
+            Action::CREATE_TEMPORARY => $this->create($operation, false, true),
             Action::ALTER => $this->alter($operation),
             Action::DROP => $this->drop($operation),
             Action::DROP_IF_EXISTS => $this->drop($operation, true),
@@ -68,15 +100,23 @@ abstract class SchemaGrammar
     */
 
     /** Compile a CREATE TABLE operation. */
-    protected function create(Operation $operation): array
-    {
+    protected function create(
+        Operation $operation,
+        bool $ifNotExists = false,
+        bool $temporary = false
+    ): array {
         $tableName = $operation->table;
         $table = $operation->definition;
 
         $definitions = $this->tableDefinitions($tableName, $table);
         $options = $this->tableOptions($table);
 
-        $sql = "CREATE TABLE {$this->wrap($tableName)} (\n    "
+        $sql = 'CREATE '
+            . ($temporary ? 'TEMPORARY ' : '')
+            . 'TABLE '
+            . ($ifNotExists ? 'IF NOT EXISTS ' : '')
+            . $this->wrap($tableName)
+            . " (\n    "
             . implode(",\n    ", $definitions)
             . "\n)"
             . ($options ? ' ' . implode(' ', $options) : '')
@@ -157,6 +197,14 @@ abstract class SchemaGrammar
 
         $sql = "{$name} {$type}";
 
+        if (isset($options['generatedAs'])) {
+            $storage = $options['generatedStorage'] ?? 'VIRTUAL';
+
+            $sql .= ' GENERATED ALWAYS AS ('
+                . $options['generatedAs']
+                . ") {$storage}";
+        }
+
         if (!empty($options['unsigned'])) {
             $sql .= ' UNSIGNED';
         }
@@ -171,8 +219,20 @@ abstract class SchemaGrammar
             $sql .= ' NOT NULL';
         }
 
+        if (isset($column->options['srid'])) {
+            $sql .= ' SRID ' . $column->options['srid'];
+        }
+
         if (array_key_exists('default', $options)) {
             $sql .= ' DEFAULT ' . $this->defaultValue($options['default']);
+        }
+
+        if (!empty($column->options['onUpdateCurrentTimestamp'])) {
+            $sql .= ' ON UPDATE CURRENT_TIMESTAMP';
+        }
+
+        if (isset($column->options['comment'])) {
+            $sql .= ' COMMENT ' . $this->literal($column->options['comment']);
         }
 
         return $sql;
@@ -188,7 +248,71 @@ abstract class SchemaGrammar
             'bigInteger' => 'BIGINT',
             'boolean' => 'TINYINT(1)',
             'text' => 'TEXT',
-            'timestamp' => 'TIMESTAMP',
+            'tinyInteger' => 'TINYINT',
+            'smallInteger' => 'SMALLINT',
+            'mediumInteger' => 'MEDIUMINT',
+            'date' => 'DATE',
+            'time' => 'TIME',
+            'json' => 'JSON',
+            'uuid' => 'CHAR(36)',
+            'blob' => 'BLOB',
+            'mediumBlob' => 'MEDIUMBLOB',
+            'longBlob' => 'LONGBLOB',
+            'tinyText' => 'TINYTEXT',
+            'year' => 'YEAR',
+            'geometry' => 'GEOMETRY',
+            'point' => 'POINT',
+            'lineString' => 'LINESTRING',
+            'polygon' => 'POLYGON',
+            'multiPoint' => 'MULTIPOINT',
+            'multiLineString' => 'MULTILINESTRING',
+            'multiPolygon' => 'MULTIPOLYGON',
+            'geometryCollection' => 'GEOMETRYCOLLECTION',
+
+            'timestamp' => 'TIMESTAMP' . (
+                isset($options['precision'])
+                ? '(' . $this->validatePrecision($options['precision']) . ')'
+                : ''
+            ),
+
+            'dateTime' => 'DATETIME' . (
+                isset($options['precision'])
+                ? '(' . $this->validatePrecision($options['precision']) . ')'
+                : ''
+            ),
+
+            'enum' => 'ENUM(' . implode(', ', array_map(
+                fn(string $value) => $this->literal($value),
+                $options['values']
+            )) . ')',
+
+            'set' => 'SET(' . implode(', ', array_map(
+                fn(string $value) => $this->literal($value),
+                $options['values']
+            )) . ')',
+
+            'binary' => 'BINARY(' . $this->validateLength(
+                $options['length'] ?? 1
+            ) . ')',
+
+            'varbinary' => 'VARBINARY(' . $this->validateLength(
+                $options['length'] ?? 255
+            ) . ')',
+
+            'mediumText' => 'MEDIUMTEXT',
+            'longText' => 'LONGTEXT',
+
+            'float' => 'FLOAT' . (
+                isset($options['precision'])
+                ? '(' . $this->validateLength($options['precision']) . ')'
+                : ''
+            ),
+
+            'double' => 'DOUBLE' . (
+                isset($options['precision'])
+                ? '(' . $this->validateLength($options['precision']) . ')'
+                : ''
+            ),
 
             'string' => 'VARCHAR(' . $this->validateLength(
                 $options['length'] ?? 255
@@ -254,6 +378,17 @@ abstract class SchemaGrammar
         return $value;
     }
 
+    protected function validatePrecision(mixed $value): int
+    {
+        if (!is_int($value) || $value < 0 || $value > 6) {
+            throw new InvalidArgumentException(
+                'Fractional-second precision must be between 0 and 6.'
+            );
+        }
+
+        return $value;
+    }
+
     /*
     |--------------------------------------------------------------------------
     | INDEXES
@@ -275,7 +410,7 @@ abstract class SchemaGrammar
     /** Compile an individual index definition. */
     protected function index(string $tableName, Index $index): string
     {
-        $columns = $this->wrapColumns($index->columns);
+        $columns = $this->wrapIndexColumns($index);
 
         if ($index->type === 'primary') {
             return "PRIMARY KEY ({$columns})";
@@ -285,15 +420,24 @@ abstract class SchemaGrammar
             $this->resolveIndexName($tableName, $index)
         );
 
-        return match ($index->type) {
+        $sql = match ($index->type) {
             'index' => "INDEX {$name} ({$columns})",
             'unique' => "UNIQUE INDEX {$name} ({$columns})",
             'fullText' => "FULLTEXT INDEX {$name} ({$columns})",
+            'spatial' => "SPATIAL INDEX {$name} ({$columns})",
 
             default => throw new InvalidArgumentException(
                 "Unsupported index type: {$index->type}"
             ),
         };
+
+        if ($index->algorithm !== null) {
+            $algorithm = strtoupper($index->algorithm);
+
+            $sql .= " USING {$algorithm}";
+        }
+
+        return $sql;
     }
 
     /** Resolve an explicit or generated index name. */
@@ -313,6 +457,7 @@ abstract class SchemaGrammar
             'index' => 'index',
             'unique' => 'unique',
             'fullText' => 'fulltext',
+            'spatial' => 'spatial',
 
             default => throw new InvalidArgumentException(
                 "Unsupported index type: {$index->type}"
@@ -449,7 +594,7 @@ abstract class SchemaGrammar
     ): array {
         $clauses = [];
 
-        foreach ($this->columns($table) as $column) {
+        foreach ($table->getColumns() as $column) {
             $clauses[] = $this->addColumnClause($column);
         }
 
@@ -469,9 +614,19 @@ abstract class SchemaGrammar
     }
 
     /** Compile an ADD COLUMN clause. */
-    protected function addColumnClause(string $column): string
+    protected function addColumnClause(Column $column): string
     {
-        return 'ADD COLUMN ' . $column;
+        $sql = 'ADD COLUMN ' . $this->column($column);
+
+        $position = $column->options['position'] ?? null;
+
+        if ($position === 'first') {
+            $sql .= ' FIRST';
+        } elseif (($position['type'] ?? null) === 'after') {
+            $sql .= ' AFTER ' . $this->wrap($position['column']);
+        }
+
+        return $sql;
     }
 
     /** Compile an ADD INDEX clause. */

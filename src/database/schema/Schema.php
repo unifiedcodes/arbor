@@ -41,6 +41,28 @@ class Schema
         );
     }
 
+    public function createIfNotExists(
+        string $tableName,
+        callable $callback
+    ): static {
+        return $this->addOperation(
+            Action::CREATE_IF_NOT_EXISTS,
+            $tableName,
+            $callback
+        );
+    }
+
+    public function createTemporary(
+        string $tableName,
+        callable $callback
+    ): static {
+        return $this->addOperation(
+            Action::CREATE_TEMPORARY,
+            $tableName,
+            $callback
+        );
+    }
+
     public function alter(string $tableName, callable $callback): static
     {
         return $this->addOperation(

@@ -121,12 +121,10 @@ class HTML
                 $file     = $frame['file'] ?? '[internal]';
                 $line     = $frame['line'] ?? 0;
 
-                $traceHtml .= "
-                    <li>
-                        <strong>{$class}{$type}{$function}</strong>
-                        <div>{$file}:{$line}</div>
-                    </li>
-                ";
+                $traceHtml .= "<li>
+                                <strong>{$class}{$type}{$function}</strong>
+                                <div>{$file}:{$line}</div>
+                            </li>";
             }
 
             $exceptionsHtml .= "

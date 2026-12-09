@@ -3,20 +3,20 @@
 namespace Arbor\database;
 
 use Closure;
-
 use Arbor\database\pdo\PdoDb;
 use Arbor\database\connection\Connection;
-
 use Arbor\database\query\grammar\QueryGrammar;
 use Arbor\database\query\Query;
 use Arbor\database\query\QueryBuilder;
-
 use Arbor\database\schema\grammar\SchemaGrammar;
 use Arbor\database\schema\SchemaBuilder;
+use Arbor\database\migration\Migrator;
 
 
 class Database
 {
+    protected Migrator $migrator;
+
     public function __construct(
         protected readonly Connection $connection,
         protected readonly QueryGrammar $queryGrammar,
@@ -94,5 +94,10 @@ class Database
     public function expr(string $value): Expression
     {
         return new Expression($value);
+    }
+
+    public function migrator(): Migrator
+    {
+        return $this->migrator ??= new Migrator($this);
     }
 }

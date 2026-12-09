@@ -96,6 +96,24 @@ final class ExceptionContext
         return (string) $this->exceptions[0]['message'];
     }
 
+    public function file(): ?string
+    {
+        if (!isset($this->exceptions[0]['file'])) {
+            return null;
+        }
+
+        return (string) $this->exceptions[0]['file'];
+    }
+
+    public function line(): ?string
+    {
+        if (!isset($this->exceptions[0]['line'])) {
+            return null;
+        }
+
+        return (string) $this->exceptions[0]['line'];
+    }
+
     /**
      * Creates a new instance with modified values.
      * 

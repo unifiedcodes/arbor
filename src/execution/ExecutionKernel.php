@@ -16,6 +16,54 @@ use Throwable;
 
 class ExecutionKernel
 {
+    public function http(): Response
+    {
+        $request = RequestFactory::fromGlobals();
+
+        return $this->run(
+            ExecutionType::HTTP,
+
+            static function () use ($request) {
+                $requestContext = RequestContext::from(
+                    $request,
+                    Config::get('root.url_prefix')
+                );
+
+                Scope::set(
+                    RequestContext::class,
+                    $requestContext
+                );
+
+                $httpKernel = Container::get(HttpKernel::class);
+
+                return $httpKernel->handle($requestContext);
+            }
+        );
+    }
+
+    public function cli(): string
+    {
+        $argv = $_SERVER['argv'] ?? [];
+
+        return $this->run(
+            ExecutionType::CLI,
+
+            static function () use ($argv) {
+
+                $consoleContext = ConsoleContext::from($argv);
+
+                Scope::set(
+                    ConsoleContext::class,
+                    $consoleContext
+                );
+
+                $consoleKernel = Container::get(ConsoleKernel::class);
+
+                return $consoleKernel->handle($consoleContext);
+            }
+        );
+    }
+
     public function run(
         ExecutionType $type,
         callable $callback
@@ -31,7 +79,6 @@ class ExecutionKernel
             );
 
             return $callback();
-
             // normal execution.
 
         } catch (Throwable $exception) {
@@ -41,10 +88,9 @@ class ExecutionKernel
 
         } finally {
 
-            // cleaning output buffer and leaving current scope.
-
             $this->cleanOutputBuffer($initialOBLevel);
             Scope::leave();
+            // cleaning output buffer and leaving current scope.
         }
     }
 
@@ -59,26 +105,5 @@ class ExecutionKernel
     {
         return Container::get(ExceptionKernel::class)
             ->handle($exception);
-    }
-
-    public function http(): Response
-    {
-        $request = RequestFactory::fromGlobals();
-
-        // handle.
-        $handle = static function () use ($request) {
-            $requestContext = RequestContext::from($request, Config::get('root.url_prefix'));
-
-            Scope::set(
-                RequestContext::class,
-                $requestContext
-            );
-
-            $httpKernel = Container::get(HttpKernel::class);
-
-            return $httpKernel->handle($requestContext);
-        };
-
-        return $this->run(ExecutionType::HTTP, $handle);
     }
 }

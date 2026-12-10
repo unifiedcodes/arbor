@@ -3,11 +3,15 @@
 namespace Arbor\database\migration;
 
 use Arbor\console\Cli;
+use Arbor\console\ConsoleContext;
+use Arbor\scope\Scope;
 
 class MigrationConsole
 {
     public function __invoke()
     {
+        $context = Scope::get(ConsoleContext::class);
+
         $database = Cli::ask('Enter database name');
 
         Cli::line("Database name: {$database}");
@@ -18,6 +22,10 @@ class MigrationConsole
         }
 
         Cli::line('Starting migration...');
+
+        sleep(5);
+
+        Cli::line('migration completed...');
 
         return 0;
     }

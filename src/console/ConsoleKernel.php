@@ -33,7 +33,7 @@ class ConsoleKernel
     {
         try {
 
-            return Route::resolveConsole($command);
+            return Route::resolveCommand($command);
             // finding registered route.
 
         } catch (Exception $exception) {

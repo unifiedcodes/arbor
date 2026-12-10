@@ -5,33 +5,74 @@ namespace Arbor\console;
 final class ConsoleContext
 {
     protected array $argv;
-
     protected string $script;
-
     protected ?string $route;
 
-    protected array $arguments;
+    protected array $arguments = [];
+    protected array $options = [];
+    protected array $flags = [];
 
     public function __construct(array $argv)
     {
         $this->argv = $argv;
-
-        // Executed script
         $this->script = $argv[0] ?? '';
-
-        // Command / route name
         $this->route = $argv[1] ?? null;
 
-        // Arguments passed to the command
-        $this->arguments = array_slice($argv, 2);
+        $this->parseArguments(array_slice($argv, 2));
     }
 
-    /**
-     * Create context from CLI arguments.
-     */
     public static function from(array $argv): self
     {
         return new self($argv);
+    }
+
+    protected function parseArguments(array $tokens): void
+    {
+        $count = count($tokens);
+
+        for ($i = 0; $i < $count; $i++) {
+            $token = $tokens[$i];
+
+            // Long options: --database=value
+            if (str_starts_with($token, '--')) {
+                $option = substr($token, 2);
+
+                if (str_contains($option, '=')) {
+                    [$name, $value] = explode('=', $option, 2);
+                    $this->options[$name] = $value;
+                    continue;
+                }
+
+                // Long option: --database value
+                if (
+                    isset($tokens[$i + 1]) &&
+                    !str_starts_with($tokens[$i + 1], '-')
+                ) {
+                    $this->options[$option] = $tokens[++$i];
+                } else {
+                    $this->flags[$option] = true;
+                }
+
+                continue;
+            }
+
+            // Short options: -f or -vf
+            if (
+                str_starts_with($token, '-') &&
+                $token !== '-'
+            ) {
+                $shortFlags = substr($token, 1);
+
+                foreach (str_split($shortFlags) as $flag) {
+                    $this->flags[$flag] = true;
+                }
+
+                continue;
+            }
+
+            // Positional argument
+            $this->arguments[] = $token;
+        }
     }
 
     public function argv(): array
@@ -57,5 +98,33 @@ final class ConsoleContext
     public function argument(int $index, mixed $default = null): mixed
     {
         return $this->arguments[$index] ?? $default;
+    }
+
+    public function hasArgument(mixed $value): bool
+    {
+        return in_array($value, $this->arguments, true);
+    }
+
+    public function options(): array
+    {
+        return $this->options + $this->flags;
+    }
+
+    public function option(string $name, mixed $default = null): mixed
+    {
+        return $this->options[$name]
+            ?? $this->flags[$name]
+            ?? $default;
+    }
+
+    public function hasOption(string $name): bool
+    {
+        return array_key_exists($name, $this->options)
+            || array_key_exists($name, $this->flags);
+    }
+
+    public function hasFlag(string $name): bool
+    {
+        return isset($this->flags[$name]);
     }
 }

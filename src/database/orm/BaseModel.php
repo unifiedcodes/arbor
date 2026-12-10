@@ -35,7 +35,7 @@ abstract class BaseModel implements ArrayAccess, JsonSerializable
      * 
      * @var DBFactory|null
      */
-    private static ?DBFactory $dbFactory = null;
+    protected static ?DBFactory $dbFactory = null;
 
     /**
      * The database connection name to use for this model

@@ -397,7 +397,7 @@ class Router
     }
 
 
-    public function resolveConsole(string $command): RouteContext
+    public function resolveCommand(string $command): RouteContext
     {
         $basePath = '/__console__/';
 
@@ -408,12 +408,23 @@ class Router
     }
 
 
-    public function cli(string $name, mixed $handler): self
+    public function command(string $name, mixed $handler): self
     {
         return $this->addRoute(
             '/__console__/' . $name,
             $handler,
             'CLI'
         );
+    }
+
+    public function commandGroup(string $name, callable $callback): self
+    {
+        $name = trim($name, ':');
+
+        $commandRouter = new CommandGroup($this, $name);
+
+        $callback($commandRouter);
+
+        return $this;
     }
 }

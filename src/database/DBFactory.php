@@ -32,6 +32,11 @@ class DBFactory
         $this->default = $default;
     }
 
+    public function getDefault(): ?string
+    {
+        return $this->default;
+    }
+
     public function make(?string $name = null): Database
     {
         $name ??= $this->default;

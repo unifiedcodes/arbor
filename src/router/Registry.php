@@ -22,7 +22,7 @@ class Registry
      *
      * @var string[]
      */
-    private array $allowedVerbs = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'ANY', 'HEAD'];
+    private array $allowedVerbs = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'ANY', 'HEAD', 'CLI'];
 
     /**
      * The root node of the route tree.

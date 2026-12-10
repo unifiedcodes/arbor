@@ -381,7 +381,6 @@ class Router
         return $routeURL;
     }
 
-
     public function getRouteTree()
     {
         return $this->registry->getRouteTree();
@@ -395,5 +394,26 @@ class Router
     public function error(): ErrorRouter
     {
         return $this->errorRouter;
+    }
+
+
+    public function resolveConsole(string $command): RouteContext
+    {
+        $basePath = '/__console__/';
+
+        $path = $basePath . $command;
+        $fallbackPath = $basePath . 'default';
+
+        return $this->resolve($path, 'CLI', $fallbackPath);
+    }
+
+
+    public function cli(string $name, mixed $handler): self
+    {
+        return $this->addRoute(
+            '/__console__/' . $name,
+            $handler,
+            'CLI'
+        );
     }
 }

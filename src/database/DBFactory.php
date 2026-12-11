@@ -5,6 +5,7 @@ namespace Arbor\database;
 use Arbor\database\connection\ConnectionPool;
 use Arbor\database\query\grammar\QueryGrammar;
 use Arbor\database\schema\grammar\SchemaGrammar;
+use Arbor\database\connection\Connection;
 use InvalidArgumentException;
 
 
@@ -65,7 +66,7 @@ class DBFactory
         return new Database(
             $connection,
             $this->resolveGrammar($driver, 'query'),
-            $this->resolveGrammar($driver, 'schema')
+            $this->resolveGrammar($driver, 'schema'),
         );
     }
 

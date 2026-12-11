@@ -1,6 +1,6 @@
 <?php
 
-namespace Arbor\database\migration;
+namespace Arbor\migration;
 
 
 interface StoreInterface

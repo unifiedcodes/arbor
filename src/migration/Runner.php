@@ -4,6 +4,7 @@ namespace Arbor\migration;
 
 use RuntimeException;
 use Throwable;
+use Arbor\database\schema\SchemaBuilder;
 
 class Runner
 {
@@ -32,12 +33,6 @@ class Runner
      */
     protected function runMigration(string $file, string $direction): void
     {
-        if (!in_array($direction, ['up', 'down'], true)) {
-            throw new RuntimeException(
-                "Invalid migration direction: {$direction}"
-            );
-        }
-
         if (!is_file($file)) {
             throw new RuntimeException(
                 "Migration file not found: {$file}"
@@ -45,24 +40,7 @@ class Runner
         }
 
         try {
-            $migration = require $file;
-
-            if (!$migration instanceof MigrationInterface) {
-                throw new RuntimeException(
-                    "Invalid migration file: {$file}. "
-                        . "Migration must return an instance of "
-                        . MigrationInterface . "."
-                );
-            }
-
-            $builders = $migration->{$direction}();
-
-            if (!is_array($builders)) {
-                throw new RuntimeException(
-                    "Migration {$direction} must return an array "
-                        . "of SchemaBuilder instances: {$file}"
-                );
-            }
+            $builders = $this->getBuilders($file, $direction);
 
             foreach ($builders as $builder) {
                 if (!$builder instanceof SchemaBuilder) {
@@ -81,5 +59,20 @@ class Runner
                 previous: $exception
             );
         }
+    }
+
+    protected function getBuilders(string $file, string $direction): array
+    {
+        $migration = require $file;
+
+        if (!$migration instanceof MigrationInterface) {
+            throw new RuntimeException(
+                "Invalid migration file: {$file}. "
+                    . "Migration must return an instance of "
+                    . MigrationInterface::class . "."
+            );
+        }
+
+        return $migration->{$direction}();
     }
 }

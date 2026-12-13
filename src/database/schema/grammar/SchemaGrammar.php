@@ -9,10 +9,34 @@ use Arbor\database\schema\ForeignKey;
 use Arbor\database\schema\Index;
 use Arbor\database\schema\Operation;
 use Arbor\database\schema\Table;
+use Arbor\database\schema\Schema;
 use InvalidArgumentException;
 
 abstract class SchemaGrammar
 {
+    public function __construct(
+        protected bool $groupAlterStatements = true
+    ) {}
+
+    /**
+     * Compile schema operations into SQL statements.
+     */
+    public function compile(Schema $schema): array
+    {
+        $statements = [];
+
+        $operations = $schema->getOperations();
+
+        foreach ($operations as $operation) {
+            array_push(
+                $statements,
+                ...$this->operation($operation)
+            );
+        }
+
+        return $statements;
+    }
+
     /** Quote driver-specific identifiers. */
     abstract protected function wrap(string $input): string;
 
@@ -53,27 +77,6 @@ abstract class SchemaGrammar
             },
             $index->columns
         ));
-    }
-
-    public function __construct(
-        protected bool $groupAlterStatements = true
-    ) {}
-
-    /**
-     * Compile schema operations into SQL statements.
-     */
-    public function compile(array $operations): array
-    {
-        $statements = [];
-
-        foreach ($operations as $operation) {
-            array_push(
-                $statements,
-                ...$this->operation($operation)
-            );
-        }
-
-        return $statements;
     }
 
     /**

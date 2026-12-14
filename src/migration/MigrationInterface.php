@@ -2,9 +2,8 @@
 
 namespace Arbor\migration;
 
-
 interface MigrationInterface
 {
-    public function up(): array;
-    public function down(): array;
+    public function up(): void;
+    public function down(): void;
 }

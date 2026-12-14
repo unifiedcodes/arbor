@@ -1,0 +1,21 @@
+<?php
+
+use Arbor\migration\MigrationInterface;
+
+
+return new class implements MigrationInterface
+{
+    public function up(): void
+    {
+        throw new RuntimeException(
+            'Migration up() has not been implemented.'
+        );
+    }
+
+    public function down(): void
+    {
+        throw new RuntimeException(
+            'Migration down() has not been implemented.'
+        );
+    }
+};

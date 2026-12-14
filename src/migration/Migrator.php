@@ -44,4 +44,11 @@ class Migrator
         $migrations = $this->discoverer->discover();
         $this->runner->rollback(array_reverse($migrations));
     }
+
+    public function getLocation(string $module): ?string
+    {
+        $registered = $this->registry->get($module);
+
+        return $registered['path'] ?? null;
+    }
 }

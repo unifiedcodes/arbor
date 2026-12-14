@@ -70,6 +70,17 @@ final class ConsoleContext
                 continue;
             }
 
+            // Slash options: /f or /vf
+            if (preg_match('/^\/[a-zA-Z]+$/', $token)) {
+                $shortFlags = substr($token, 1);
+
+                foreach (str_split($shortFlags) as $flag) {
+                    $this->flags[$flag] = true;
+                }
+
+                continue;
+            }
+
             // Positional argument
             $this->arguments[] = $token;
         }
@@ -126,5 +137,11 @@ final class ConsoleContext
     public function hasFlag(string $name): bool
     {
         return isset($this->flags[$name]);
+    }
+
+    public function isForced(): bool
+    {
+        return $this->hasOption('force')
+            || $this->hasFlag('f');
     }
 }
